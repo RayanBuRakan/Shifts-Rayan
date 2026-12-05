@@ -666,16 +666,27 @@
         let cloudDb = null;
         let cloudUser = null;
         let cloudUnsubscribe = null;
+        let cloudSyncReady = false;
         let isApplyingRemoteUpdate = false;
         let hasInitialHydrationCompleted = false;
         let syncPushTimeout = null;
-        let cloudSyncReady = false;
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'smart-shift-orchestrator-v1';
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'shiftsapp-7c881';
 
-        // بيانات اتصال Firebase السحابي (يعمل تلقائياً في بيئة التشغيل أو عبر إعداداتك السحابية)
+        // بيانات اتصال Firebase السحابي المدمجة تلقائياً لجميع أجهزتك
         const EMBEDDED_CLOUD_CONFIG = typeof __firebase_config !== 'undefined'
             ? JSON.parse(__firebase_config)
-            : (window.__CUSTOM_FIREBASE_CONFIG || null);
+            : (window.__CUSTOM_FIREBASE_CONFIG || {
+                apiKey: "AIzaSyBQsW6F-Tzt5q9_yAhv5x4kwViuaq01VGg",
+                authDomain: "shiftsapp-7c881.firebaseapp.com",
+                projectId: "shiftsapp-7c881",
+                storageBucket: "shiftsapp-7c881.firebasestorage.app",
+                messagingSenderId: "436242864067",
+                appId: "1:436242864067:web:5efd2eac2d5afd4e314f76",
+                measurementId: "G-HFVVP2DPGR"
+            });
+
+        let lastCloudErrorMsg = '';
+        let activeFirebaseConfig = EMBEDDED_CLOUD_CONFIG;
 
         function buildWorkspaceSpaceId(nameStr) {
             const clean = String(nameStr || 'RAYAN-KHAN').trim().toUpperCase().replace(/[^A-Z0-9\u0600-\u06FF]+/g, '-');
@@ -710,6 +721,40 @@
             }
         }
 
+        function smartParseFirebaseConfigText(rawInput) {
+            let txt = String(rawInput || '').trim();
+            if (!txt) return null;
+
+            // استخراج الكائن إذا كان داخل const firebaseConfig = { ... };
+            const braceMatch = txt.match(/\{[\s\S]*\}/);
+            if (braceMatch) {
+                txt = braceMatch[0];
+            } else {
+                // إذا قام المستخدم بلصق السطور الداخلية فقط بدون { و }
+                txt = `{\n${txt}\n}`;
+            }
+
+            // إزالة الفواصل الزائدة قبل القوس المغلق
+            txt = txt.replace(/,\s*\}/g, '}');
+            // تحويل المفاتيح غير المحاطة بعلامات تنصيص مع تجاهل الروابط مثل https://
+            txt = txt.replace(/([{,]\s*)([a-zA-Z0-9_$]+)\s*:/g, '$1"$2":');
+            // تحويل علامات التنصيص المفردة إلى مزدوجة
+            txt = txt.replace(/'([^']*)'/g, '"$1"');
+
+            try {
+                return JSON.parse(txt);
+            } catch (e) {
+                // محاولة بديلة عبر استخراج كل زوج مفتاح:قيمة مباشرة
+                const extracted = {};
+                const pairRegex = /"?([a-zA-Z0-9_]+)"?\s*:\s*["']([^"']+)["']/g;
+                let m;
+                while ((m = pairRegex.exec(rawInput)) !== null) {
+                    extracted[m[1]] = m[2];
+                }
+                return (extracted.apiKey && extracted.projectId) ? extracted : null;
+            }
+        }
+
         async function initAutomaticCloudSync(customConfigObj = null) {
             try {
                 const cfg = customConfigObj || EMBEDDED_CLOUD_CONFIG;
@@ -718,6 +763,10 @@
                     updateCloudSyncIndicator('needs_setup', 'ربط السحاب للأجهزة ☁️');
                     return;
                 }
+
+                activeFirebaseConfig = cfg;
+                lastCloudErrorMsg = '';
+                updateCloudSyncIndicator('syncing');
 
                 const app = initializeApp(cfg, 'SmartShiftCloudApp_' + Date.now());
                 const auth = getAuth(app);
@@ -737,7 +786,18 @@
                 }
             } catch (err) {
                 cloudSyncReady = false;
-                updateCloudSyncIndicator('needs_setup', 'ربط السحاب للأجهزة ☁️');
+                const code = err && err.code ? err.code : '';
+                if (code.includes('admin-restricted-operation') || code.includes('operation-not-allowed')) {
+                    lastCloudErrorMsg = 'يرجى تفعيل خيار Anonymous في قسم Authentication داخل لوحة Firebase.';
+                } else if (code.includes('api-key-not-valid')) {
+                    lastCloudErrorMsg = 'مفتاح apiKey غير صحيح، تأكد من نسخ كامل إعدادات Firebase.';
+                } else {
+                    lastCloudErrorMsg = `خطأ في الاتصال السحابي (${code || err.message || 'تحقق من الإنترنت والأذونات'}).`;
+                }
+                updateCloudSyncIndicator('needs_setup', 'تعذّر الربط السحابي ⚠️');
+                if (typeof window.showToast === 'function') {
+                    window.showToast(lastCloudErrorMsg, 'warning');
+                }
             }
         }
 
@@ -751,6 +811,8 @@
             const docRef = doc(cloudDb, 'artifacts', appId, 'public', 'data', 'shared_shift_spaces', cleanSpaceId);
 
             cloudUnsubscribe = onSnapshot(docRef, (snap) => {
+                lastCloudErrorMsg = '';
+                cloudSyncReady = true;
                 updateCloudSyncIndicator('connected', 'محفوظ ومتزامن تلقائياً ☁️');
                 if (snap.exists()) {
                     const data = snap.data();
@@ -773,7 +835,17 @@
                     pushStateToCloud(true);
                 }
             }, (error) => {
-                updateCloudSyncIndicator('needs_setup', 'تعذّر الاتصال السحابي');
+                cloudSyncReady = false;
+                const code = error && error.code ? error.code : '';
+                if (code.includes('permission-denied')) {
+                    lastCloudErrorMsg = 'قاعدة البيانات مرفوضة الصلاحيات: افتح Firestore Database > Rules واجعل القراءة والكتابة مسموحة (allow read, write: if true;).';
+                } else {
+                    lastCloudErrorMsg = `خطأ في مزامنة قاعدة البيانات (${code || error.message}).`;
+                }
+                updateCloudSyncIndicator('needs_setup', 'تعذّر المزامنة ⚠️');
+                if (typeof window.showToast === 'function') {
+                    window.showToast(lastCloudErrorMsg, 'warning');
+                }
             });
         }
 
@@ -792,7 +864,11 @@
                     }, { merge: true });
                     updateCloudSyncIndicator('connected', 'محفوظ ومتزامن تلقائياً ☁️');
                 } catch (e) {
-                    updateCloudSyncIndicator('needs_setup', 'تعذّر الحفظ السحابي');
+                    const code = e && e.code ? e.code : '';
+                    lastCloudErrorMsg = code.includes('permission-denied')
+                        ? 'يرجى السماح بالكتابة في قواعد Firestore (Rules).'
+                        : `تعذّر الحفظ السحابي (${code || e.message})`;
+                    updateCloudSyncIndicator('needs_setup', 'تعذّر الحفظ السحابي ⚠️');
                 }
             };
 
@@ -814,25 +890,43 @@
                 window.showToast('يرجى لصق كود إعدادات Firebase أولاً', 'warning');
                 return;
             }
-            try {
-                let txt = rawEl.value.trim();
-                const braceMatch = txt.match(/\{[\s\S]*\}/);
-                if (braceMatch) txt = braceMatch[0];
-                txt = txt.replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":').replace(/'/g, '"');
-                const parsedCfg = JSON.parse(txt);
-                window.__CUSTOM_FIREBASE_CONFIG = parsedCfg;
-                window.closeModal();
-                window.showToast('جاري الاتصال بالسحاب ومزامنة بياناتك...', 'info');
-                initAutomaticCloudSync(parsedCfg);
-            } catch (e) {
-                window.showToast('صيغة الإعدادات غير صحيحة — انسخ الكود بين { و }', 'warning');
+            const parsedCfg = smartParseFirebaseConfigText(rawEl.value);
+            if (!parsedCfg || !parsedCfg.apiKey || !parsedCfg.projectId) {
+                window.showToast('لم يتم التعرف على apiKey أو projectId — تأكد من نسخ الكود كاملاً', 'warning');
+                return;
             }
+            window.__CUSTOM_FIREBASE_CONFIG = parsedCfg;
+            window.closeModal();
+            window.showToast('تم قبول الإعدادات، جاري الاتصال بالسحاب...', 'info');
+            initAutomaticCloudSync(parsedCfg);
+        };
+
+        window.downloadPreConfiguredAppFile = function() {
+            if (!activeFirebaseConfig) return;
+            let htmlSource = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+            const injectionScript = `<script>window.__CUSTOM_FIREBASE_CONFIG = ${JSON.stringify(activeFirebaseConfig)};<\/script>\n</head>`;
+            htmlSource = htmlSource.replace('</head>', injectionScript);
+            const blob = new Blob([htmlSource], { type: 'text/html;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'Smart_Shift_Cloud_Synced.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            window.showToast('تم تنزيل النسخة المربوطة بالسحاب تلقائياً لجميع أجهزتك', 'success');
         };
 
         window.openCloudSyncModal = function() {
             const spaceId = getActiveSharedSpaceId();
             window.openModal('المزامنة السحابية التلقائية المشتركة ☁️', `
                 <div class="space-y-3">
+                    ${lastCloudErrorMsg ? `
+                        <div class="p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-700 dark:text-rose-300 font-bold leading-relaxed">
+                            ⚠️ سبب توقف الاتصال: ${lastCloudErrorMsg}
+                        </div>
+                    ` : ''}
                     ${cloudSyncReady ? `
                         <div class="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30">
                             <div class="flex items-center justify-between mb-1">
@@ -847,17 +941,22 @@
                             <span class="text-slate-500 dark:text-slate-400">مساحة السحاب التلقائية:</span>
                             <span class="font-mono font-extrabold text-teal-600 dark:text-teal-400">${spaceId}</span>
                         </div>
-                        <button onclick="window.pushStateToCloud(true); window.closeModal(); window.showToast('تم تأكيد المزامنة السحابية الفورية', 'success')" class="w-full py-2.5 rounded-xl bg-teal-600 text-white font-extrabold">
-                            مزامنة فورية الآن
-                        </button>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <button onclick="window.pushStateToCloud(true); window.closeModal(); window.showToast('تم تأكيد المزامنة السحابية الفورية', 'success')" class="py-2.5 rounded-xl bg-teal-600 text-white font-extrabold">
+                                مزامنة فورية الآن
+                            </button>
+                            <button onclick="window.downloadPreConfiguredAppFile()" class="py-2.5 rounded-xl bg-indigo-600 text-white font-extrabold">
+                                حفظ نسخة مربوطة للأجهزة الأخرى
+                            </button>
+                        </div>
                     ` : `
                         <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-300 leading-relaxed">
-                            هذا الجهاز غير متصل بالسحاب حالياً. لربط جميع أجهزتك تلقائياً بدون تصدير أو استيراد، الصق إعدادات <strong>Firebase Config</strong> أدناه:
+                            الصق كود <strong>firebaseConfig</strong> كما نسخته من لوحة Firebase (سواء بالأقواس أو بدونها، وسيتم تنسيقه تلقائياً):
                         </div>
                     `}
                     <div class="pt-2 border-t border-slate-100 dark:border-night-800">
                         <label class="font-bold block mb-1">الصق إعدادات Firebase Config هنا:</label>
-                        <textarea id="firebase-json-input" rows="4" dir="ltr" placeholder='{"apiKey": "...", "authDomain": "...", "projectId": "..."}' class="w-full p-2.5 rounded-xl bg-white dark:bg-night-800 border-2 border-teal-500/50 font-mono text-[11px]"></textarea>
+                        <textarea id="firebase-json-input" rows="4" dir="ltr" placeholder='apiKey: "...", authDomain: "...", projectId: "..."' class="w-full p-2.5 rounded-xl bg-white dark:bg-night-800 border-2 border-teal-500/50 font-mono text-[11px]"></textarea>
                         <button onclick="window.applyManualFirebaseConfig()" class="mt-2 w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-extrabold shadow">
                             ربط السحاب وتفعيل المزامنة التلقائية
                         </button>

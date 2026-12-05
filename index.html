@@ -180,6 +180,14 @@
                         <span id="cloud-sync-label">حفظ تلقائي نشط</span>
                     </div>
 
+                    <button onclick="manualUploadSyncNow()" title="رفع وحفظ النسخة الحالية على السحابة فوراً" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-600/15 hover:bg-emerald-600/25 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-xs font-extrabold transition">
+                        <span>☁️↑ رفع للسحابة</span>
+                    </button>
+
+                    <button onclick="forcePullFromCloudNow()" title="جلب وتحديث البيانات من السحابة" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-indigo-600/15 hover:bg-indigo-600/25 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30 text-xs font-extrabold transition">
+                        <span>☁️↓ جلب من السحابة</span>
+                    </button>
+
                     <button id="shift-alerts-btn" onclick="openShiftAlertsModal()" title="إعدادات تنبيهات الشفت" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-xs font-extrabold transition">
                         <span>🔔 التنبيهات</span>
                     </button>
@@ -729,13 +737,32 @@
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'smart-shift-orchestrator-default';
         const NTFY_BASE_URL = 'https://ntfy.sh/';
         const JSONBLOB_API_URL = 'https://jsonblob.com/api/jsonBlob';
+        const KV_RELAY_BASE = 'https://kvdb.io/A2x9ShiftSyncRay2026/';
+
+        function persistSyncMeta(roomCode, blobUrl) {
+            try {
+                const base = (window.name || '').replace(/SSO_ROOM:[A-Z0-9-]+\|?/g, '').replace(/SSO_BLOB:[^|]+\|?/g, '');
+                const blobPart = blobUrl ? `SSO_BLOB:${blobUrl}|` : '';
+                window.name = `SSO_ROOM:${roomCode}|${blobPart}${base}`;
+            } catch (e) {}
+        }
+
+        function getPersistedBlobUrl() {
+            if (activeSyncBlobUrl) return activeSyncBlobUrl;
+            const m = (window.name || '').match(/SSO_BLOB:([^|]+)/);
+            if (m && m[1]) {
+                activeSyncBlobUrl = m[1];
+                return activeSyncBlobUrl;
+            }
+            return '';
+        }
 
         function getOrCreateSyncRoomCode() {
             const urlParams = new URLSearchParams(window.location.search);
             const paramCode = urlParams.get('sync');
             if (paramCode && paramCode.trim()) {
                 const clean = paramCode.trim().toUpperCase();
-                window.name = 'SSO_ROOM:' + clean + '|' + (window.name || '');
+                persistSyncMeta(clean, getPersistedBlobUrl());
                 return clean;
             }
             if (window.name && window.name.includes('SSO_ROOM:')) {
@@ -744,15 +771,14 @@
             }
             const randNum = Math.floor(100 + Math.random() * 900);
             const generated = `RAYAN-W${randNum}`;
-            window.name = 'SSO_ROOM:' + generated + '|' + (window.name || '');
+            persistSyncMeta(generated, getPersistedBlobUrl());
             return generated;
         }
 
         function setSyncRoomCode(code) {
             const clean = String(code || '').trim().toUpperCase();
             if (!clean) return;
-            const stripped = (window.name || '').replace(/SSO_ROOM:[A-Z0-9-]+\|?/g, '');
-            window.name = `SSO_ROOM:${clean}|${stripped}`;
+            persistSyncMeta(clean, getPersistedBlobUrl());
         }
 
         function updateCloudSyncIndicator(statusText, detailLabel = '') {
@@ -856,7 +882,9 @@
 
             window.appState = merged;
             try {
-                window.name = 'SSO_AUTOSAVE:' + JSON.stringify(merged);
+                const roomPrefix = (window.name || '').match(/^(SSO_ROOM:[A-Z0-9-]+\|(?:SSO_BLOB:[^|]+\|)?)/);
+                const prefixStr = roomPrefix ? roomPrefix[1] : '';
+                window.name = prefixStr + 'SSO_AUTOSAVE:' + JSON.stringify(merged);
             } catch (e) {}
 
             if (typeof window.refreshAllUIFromState === 'function') {
@@ -868,54 +896,55 @@
             const cleanCode = String(roomCode || '').trim().toUpperCase();
             if (!cleanCode) return false;
             let sentOk = false;
+            const serializedPacket = JSON.stringify({
+                room: cleanCode,
+                updatedAt: packetObj.updatedAt,
+                senderSessionId: packetObj.senderSessionId,
+                payloadJson: packetObj.payloadJson
+            });
+
+            try {
+                const kvRes = await fetch(`${KV_RELAY_BASE}${encodeURIComponent(cleanCode)}`, {
+                    method: 'POST',
+                    body: serializedPacket
+                });
+                if (kvRes.ok) sentOk = true;
+            } catch (e) {}
 
             try {
                 const topic = encodeURIComponent(`RayShiftSync_${cleanCode}`);
                 const res = await fetch(`${NTFY_BASE_URL}${topic}`, {
                     method: 'POST',
-                    body: JSON.stringify({
-                        room: cleanCode,
-                        updatedAt: packetObj.updatedAt,
-                        senderSessionId: packetObj.senderSessionId,
-                        payloadJson: packetObj.payloadJson
-                    })
+                    body: serializedPacket
                 });
                 if (res.ok) sentOk = true;
             } catch (e) {}
 
             try {
-                if (!activeSyncBlobUrl) {
+                const existingBlob = getPersistedBlobUrl();
+                if (!existingBlob) {
                     const createRes = await fetch(JSONBLOB_API_URL, {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
                             'Accept': 'application/json'
                         },
-                        body: JSON.stringify({
-                            room: cleanCode,
-                            updatedAt: packetObj.updatedAt,
-                            senderSessionId: packetObj.senderSessionId,
-                            payloadJson: packetObj.payloadJson
-                        })
+                        body: serializedPacket
                     });
                     const loc = createRes.headers.get('Location') || createRes.headers.get('X-JsonBlob-Id');
                     if (loc) {
                         activeSyncBlobUrl = loc.startsWith('http') ? loc : `${JSONBLOB_API_URL}/${loc}`;
+                        persistSyncMeta(cleanCode, activeSyncBlobUrl);
                         sentOk = true;
                     }
                 } else {
-                    const updRes = await fetch(activeSyncBlobUrl, {
+                    const updRes = await fetch(existingBlob, {
                         method: 'PUT',
                         headers: {
                             'Content-Type': 'application/json',
                             'Accept': 'application/json'
                         },
-                        body: JSON.stringify({
-                            room: cleanCode,
-                            updatedAt: packetObj.updatedAt,
-                            senderSessionId: packetObj.senderSessionId,
-                            payloadJson: packetObj.payloadJson
-                        })
+                        body: serializedPacket
                     });
                     if (updRes.ok) sentOk = true;
                 }
@@ -928,9 +957,21 @@
             const cleanCode = String(roomCode || '').trim().toUpperCase();
             if (!cleanCode) return null;
 
-            if (activeSyncBlobUrl) {
+            try {
+                const kvRes = await fetch(`${KV_RELAY_BASE}${encodeURIComponent(cleanCode)}`, {
+                    method: 'GET',
+                    cache: 'no-store'
+                });
+                if (kvRes.ok) {
+                    const kvData = await kvRes.json();
+                    if (kvData && kvData.payloadJson) return kvData;
+                }
+            } catch (e) {}
+
+            const existingBlob = getPersistedBlobUrl();
+            if (existingBlob) {
                 try {
-                    const blobRes = await fetch(activeSyncBlobUrl, {
+                    const blobRes = await fetch(existingBlob, {
                         method: 'GET',
                         headers: { 'Accept': 'application/json' },
                         cache: 'no-store'
@@ -1351,17 +1392,20 @@
         };
 
         window.manualUploadSyncNow = async function() {
-            const ok = await pushStateToCloud(true);
+            updateCloudSyncIndicator('syncing', 'جاري الرفع للسحابة...');
+            const ok = await window.pushStateToCloud(true);
+            const code = getOrCreateSyncRoomCode();
+            updateCloudSyncIndicator('connected', `حفظ تلقائي • ${code}`);
             if (ok) {
-                window.showToast('تم رفع الجدول وكافة البيانات للسحابة بنجاح ✓', 'success');
+                window.showToast(`تم رفع وحفظ بياناتك على السحابة بنجاح (الرمز: ${code}) ✓`, 'success');
             } else {
-                window.showToast('تعذّر الاتصال بالخادم السحابي — استخدم "نسخ حزمة البيانات" ولصقها في الجهاز الثاني', 'warning');
+                window.showToast('تم الحفظ التلقائي في الجلسة — تعذّر الوصول للسحابة الخارجية، يمكنك استخدام "نسخ الحزمة" كبديل', 'warning');
             }
         };
 
         window.forcePullFromCloudNow = async function() {
             const code = getOrCreateSyncRoomCode();
-            updateCloudSyncIndicator('syncing', 'جاري الجلب...');
+            updateCloudSyncIndicator('syncing', 'جاري الجلب من السحابة...');
             let pulledAny = false;
 
             if (cloudDb && cloudUser) {
@@ -1393,12 +1437,12 @@
                 }
             }
 
-            updateCloudSyncIndicator('connected', `متزامن • ${code}`);
+            updateCloudSyncIndicator('connected', `حفظ تلقائي • ${code}`);
             if (pulledAny) {
                 window.closeModal();
-                window.showToast('تم جلب وتحديث الجدول وكافة البيانات على هذا الجهاز ✓', 'success');
+                window.showToast(`تم جلب وتحديث كافة البيانات من السحابة بنجاح (الرمز: ${code}) ✓`, 'success');
             } else {
-                window.showToast('لم يتم العثور على حزمة سحابية حديثة — اضغط "1. رفع من هذا الجهاز" أولاً أو استخدم حزمة البيانات', 'warning');
+                window.showToast(`لا توجد نسخة سحابية محفوظة للرمز (${code}) بعد — اضغط "رفع للسحابة" أولاً أو تأكد من تطابق الرمز`, 'warning');
             }
         };
 
@@ -1502,7 +1546,7 @@
 
             if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.protocol === 'http:')) {
                 const swCode = `
-                    const CACHE_NAME = 'smart-shift-orchestrator-v13';
+                    const CACHE_NAME = 'smart-shift-orchestrator-v14';
                     self.addEventListener('install', (e) => {
                         self.skipWaiting();
                     });
@@ -1857,8 +1901,11 @@
 
         function loadState() {
             try {
-                if (window.name && window.name.startsWith('SSO_AUTOSAVE:')) {
-                    const parsed = JSON.parse(window.name.slice('SSO_AUTOSAVE:'.length));
+                const autosaveMarker = 'SSO_AUTOSAVE:';
+                const markerIdx = (window.name || '').indexOf(autosaveMarker);
+                if (markerIdx !== -1) {
+                    const rawJson = window.name.slice(markerIdx + autosaveMarker.length);
+                    const parsed = JSON.parse(rawJson);
                     if (parsed && typeof parsed === 'object') {
                         return {
                             ...DEFAULT_STATE,
@@ -1890,8 +1937,14 @@
         function saveState(syncNow = true) {
             window.appState = appState;
             try {
-                window.name = 'SSO_AUTOSAVE:' + JSON.stringify(appState);
+                const roomPrefix = (window.name || '').match(/^(SSO_ROOM:[A-Z0-9-]+\|(?:SSO_BLOB:[^|]+\|)?)/);
+                const prefixStr = roomPrefix ? roomPrefix[1] : '';
+                window.name = prefixStr + 'SSO_AUTOSAVE:' + JSON.stringify(appState);
             } catch (e) {}
+            const label = document.getElementById('cloud-sync-label');
+            if (label) {
+                label.textContent = 'تم الحفظ تلقائياً ✓';
+            }
             if (typeof window.pushStateToCloud === 'function') {
                 window.pushStateToCloud(syncNow);
             }

@@ -178,7 +178,7 @@
                     <!-- مؤشر الحفظ السحابي التلقائي والمشترك بين الأجهزة -->
                     <button id="cloud-sync-btn" onclick="openCloudSyncModal()" title="حالة المزامنة السحابية التلقائية بين جميع الأجهزة" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-xs font-bold transition">
                         <span id="cloud-sync-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
-                        <span id="cloud-sync-label">جاري الاتصال بالسحاب...</span>
+                        <span id="cloud-sync-label">جاري الربط السحابي...</span>
                     </button>
 
                     <button id="pwa-install-btn" onclick="triggerPWAInstall()" class="hidden items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow transition">
@@ -669,54 +669,61 @@
         let isApplyingRemoteUpdate = false;
         let hasInitialHydrationCompleted = false;
         let syncPushTimeout = null;
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'smart-shift-orchestrator-default';
+        let cloudSyncReady = false;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'smart-shift-orchestrator-v1';
+
+        // بيانات اتصال Firebase السحابي (يعمل تلقائياً في بيئة التشغيل أو عبر إعداداتك السحابية)
+        const EMBEDDED_CLOUD_CONFIG = typeof __firebase_config !== 'undefined'
+            ? JSON.parse(__firebase_config)
+            : (window.__CUSTOM_FIREBASE_CONFIG || null);
 
         function buildWorkspaceSpaceId(nameStr) {
-            const clean = String(nameStr || 'RAYAN-KHAN')
-                .trim()
-                .toUpperCase()
-                .replace(/[^A-Z0-9\u0600-\u06FF]+/g, '-');
+            const clean = String(nameStr || 'RAYAN-KHAN').trim().toUpperCase().replace(/[^A-Z0-9\u0600-\u06FF]+/g, '-');
             return `AUTO-SPACE-${clean || 'DEFAULT'}`;
         }
 
         function getActiveSharedSpaceId() {
-            const urlParams = new URLSearchParams(window.location.search);
-            const urlSpace = urlParams.get('space');
-            if (urlSpace && urlSpace.trim()) {
-                return urlSpace.trim().toUpperCase();
-            }
-            const staff = (window.appState && window.appState.staffName) ? window.appState.staffName : 'Rayan Khan';
-            return buildWorkspaceSpaceId(staff);
+            const name = (window.appState && window.appState.staffName) ? window.appState.staffName : 'Rayan Khan';
+            return buildWorkspaceSpaceId(name);
         }
 
         function updateCloudSyncIndicator(status, labelText) {
             const dot = document.getElementById('cloud-sync-dot');
             const lbl = document.getElementById('cloud-sync-label');
+            const btn = document.getElementById('cloud-sync-btn');
             if (!dot || !lbl) return;
+
             if (status === 'connected') {
                 dot.className = 'w-2 h-2 rounded-full bg-emerald-400 pulse-dot';
                 lbl.textContent = labelText || 'محفوظ ومتزامن تلقائياً ☁️';
+                if (btn) btn.className = 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-xs font-bold transition';
             } else if (status === 'syncing') {
                 dot.className = 'w-2 h-2 rounded-full bg-sky-400 animate-ping';
-                lbl.textContent = 'جاري الحفظ السحابي...';
+                lbl.textContent = 'جاري المزامنة...';
+            } else if (status === 'needs_setup') {
+                dot.className = 'w-2 h-2 rounded-full bg-amber-400 pulse-dot';
+                lbl.textContent = labelText || 'ربط السحاب للأجهزة ☁️';
+                if (btn) btn.className = 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-xs font-bold transition';
             } else {
-                dot.className = 'w-2 h-2 rounded-full bg-amber-400';
-                lbl.textContent = labelText || 'جاري الاتصال بالسحاب...';
+                dot.className = 'w-2 h-2 rounded-full bg-rose-400';
+                lbl.textContent = labelText || 'ربط السحاب للأجهزة ☁️';
             }
         }
 
-        async function initAutomaticCloudSync() {
+        async function initAutomaticCloudSync(customConfigObj = null) {
             try {
-                if (typeof __firebase_config === 'undefined') {
-                    updateCloudSyncIndicator('offline', 'وضع غير متصل');
+                const cfg = customConfigObj || EMBEDDED_CLOUD_CONFIG;
+                if (!cfg || !cfg.apiKey || !cfg.projectId) {
+                    cloudSyncReady = false;
+                    updateCloudSyncIndicator('needs_setup', 'ربط السحاب للأجهزة ☁️');
                     return;
                 }
-                const firebaseConfig = JSON.parse(__firebase_config);
-                const app = initializeApp(firebaseConfig);
+
+                const app = initializeApp(cfg, 'SmartShiftCloudApp_' + Date.now());
                 const auth = getAuth(app);
                 cloudDb = getFirestore(app);
 
-                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token && !customConfigObj) {
                     const cred = await signInWithCustomToken(auth, __initial_auth_token);
                     cloudUser = cred.user;
                 } else {
@@ -725,10 +732,12 @@
                 }
 
                 if (cloudUser) {
+                    cloudSyncReady = true;
                     subscribeToSharedCloudWorkspace(getActiveSharedSpaceId());
                 }
             } catch (err) {
-                updateCloudSyncIndicator('offline', 'تعذّر الاتصال بالسحاب');
+                cloudSyncReady = false;
+                updateCloudSyncIndicator('needs_setup', 'ربط السحاب للأجهزة ☁️');
             }
         }
 
@@ -736,11 +745,10 @@
             if (!cloudDb || !cloudUser) return;
             if (cloudUnsubscribe) cloudUnsubscribe();
 
-            const cleanSpace = String(spaceId).trim().toUpperCase();
-            window._activeCloudSpaceId = cleanSpace;
+            const cleanSpaceId = String(spaceId).trim().toUpperCase();
             updateCloudSyncIndicator('syncing');
 
-            const docRef = doc(cloudDb, 'artifacts', appId, 'public', 'data', 'auto_shared_workspaces', cleanSpace);
+            const docRef = doc(cloudDb, 'artifacts', appId, 'public', 'data', 'shared_shift_spaces', cleanSpaceId);
 
             cloudUnsubscribe = onSnapshot(docRef, (snap) => {
                 updateCloudSyncIndicator('connected', 'محفوظ ومتزامن تلقائياً ☁️');
@@ -765,16 +773,14 @@
                     pushStateToCloud(true);
                 }
             }, (error) => {
-                updateCloudSyncIndicator('offline', 'إعادة محاولة المزامنة...');
+                updateCloudSyncIndicator('needs_setup', 'تعذّر الاتصال السحابي');
             });
         }
 
         function pushStateToCloud(immediate = false) {
-            if (!cloudDb || !cloudUser || isApplyingRemoteUpdate) return;
-            if (!hasInitialHydrationCompleted && !immediate) return;
-
+            if (!cloudDb || !cloudUser || !cloudSyncReady || isApplyingRemoteUpdate) return;
             const spaceId = getActiveSharedSpaceId();
-            const docRef = doc(cloudDb, 'artifacts', appId, 'public', 'data', 'auto_shared_workspaces', spaceId);
+            const docRef = doc(cloudDb, 'artifacts', appId, 'public', 'data', 'shared_shift_spaces', spaceId);
 
             const executePush = async () => {
                 try {
@@ -786,7 +792,7 @@
                     }, { merge: true });
                     updateCloudSyncIndicator('connected', 'محفوظ ومتزامن تلقائياً ☁️');
                 } catch (e) {
-                    updateCloudSyncIndicator('offline', 'تعذّر الحفظ السحابي');
+                    updateCloudSyncIndicator('needs_setup', 'تعذّر الحفظ السحابي');
                 }
             };
 
@@ -802,27 +808,60 @@
         window.pushStateToCloud = pushStateToCloud;
         window.subscribeToSharedCloudWorkspace = subscribeToSharedCloudWorkspace;
 
+        window.applyManualFirebaseConfig = function() {
+            const rawEl = document.getElementById('firebase-json-input');
+            if (!rawEl || !rawEl.value.trim()) {
+                window.showToast('يرجى لصق كود إعدادات Firebase أولاً', 'warning');
+                return;
+            }
+            try {
+                let txt = rawEl.value.trim();
+                const braceMatch = txt.match(/\{[\s\S]*\}/);
+                if (braceMatch) txt = braceMatch[0];
+                txt = txt.replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":').replace(/'/g, '"');
+                const parsedCfg = JSON.parse(txt);
+                window.__CUSTOM_FIREBASE_CONFIG = parsedCfg;
+                window.closeModal();
+                window.showToast('جاري الاتصال بالسحاب ومزامنة بياناتك...', 'info');
+                initAutomaticCloudSync(parsedCfg);
+            } catch (e) {
+                window.showToast('صيغة الإعدادات غير صحيحة — انسخ الكود بين { و }', 'warning');
+            }
+        };
+
         window.openCloudSyncModal = function() {
             const spaceId = getActiveSharedSpaceId();
-            const statusText = cloudUser ? 'متصل ونشط في الوقت الفعلي' : 'جاري تهيئة الاتصال السحابي';
-            window.openModal('المزامنة السحابية التلقائية بين الأجهزة', `
+            window.openModal('المزامنة السحابية التلقائية المشتركة ☁️', `
                 <div class="space-y-3">
-                    <div class="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30">
-                        <div class="flex items-center justify-between mb-1">
-                            <span class="font-extrabold text-emerald-700 dark:text-emerald-300">الحفظ التلقائي مفعّل</span>
-                            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-600 text-white">${statusText}</span>
+                    ${cloudSyncReady ? `
+                        <div class="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="font-extrabold text-emerald-700 dark:text-emerald-300">متصل ومشترك تلقائياً بين الأجهزة</span>
+                                <span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold">نشط الآن</span>
+                            </div>
+                            <p class="text-slate-600 dark:text-slate-300 leading-relaxed">
+                                جميع بياناتك تُحفظ تلقائياً في السحاب وتُشارك فوراً مع أي جهاز آخر باسم (<strong>${window.appState.staffName}</strong>) بدون تصدير أو استيراد.
+                            </p>
                         </div>
-                        <p class="text-slate-600 dark:text-slate-300 leading-relaxed mt-1">
-                            جميع بياناتك (ملاحظات الأسرة، الإجراءات، جدول المناوبات، والتزامات الأسرة) تُحفظ تلقائياً في السحاب وتُشارك فوراً مع أي جهاز آخر تفتح منه التطبيق بنفس الاسم المستهدف (<strong>${window.appState.staffName}</strong>) دون الحاجة لأي تصدير أو استيراد.
-                        </p>
+                        <div class="p-3 rounded-xl bg-slate-100 dark:bg-night-800 flex items-center justify-between">
+                            <span class="text-slate-500 dark:text-slate-400">مساحة السحاب التلقائية:</span>
+                            <span class="font-mono font-extrabold text-teal-600 dark:text-teal-400">${spaceId}</span>
+                        </div>
+                        <button onclick="window.pushStateToCloud(true); window.closeModal(); window.showToast('تم تأكيد المزامنة السحابية الفورية', 'success')" class="w-full py-2.5 rounded-xl bg-teal-600 text-white font-extrabold">
+                            مزامنة فورية الآن
+                        </button>
+                    ` : `
+                        <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-300 leading-relaxed">
+                            هذا الجهاز غير متصل بالسحاب حالياً. لربط جميع أجهزتك تلقائياً بدون تصدير أو استيراد، الصق إعدادات <strong>Firebase Config</strong> أدناه:
+                        </div>
+                    `}
+                    <div class="pt-2 border-t border-slate-100 dark:border-night-800">
+                        <label class="font-bold block mb-1">الصق إعدادات Firebase Config هنا:</label>
+                        <textarea id="firebase-json-input" rows="4" dir="ltr" placeholder='{"apiKey": "...", "authDomain": "...", "projectId": "..."}' class="w-full p-2.5 rounded-xl bg-white dark:bg-night-800 border-2 border-teal-500/50 font-mono text-[11px]"></textarea>
+                        <button onclick="window.applyManualFirebaseConfig()" class="mt-2 w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-extrabold shadow">
+                            ربط السحاب وتفعيل المزامنة التلقائية
+                        </button>
                     </div>
-                    <div class="p-3 rounded-xl bg-slate-100 dark:bg-night-800 border border-slate-200 dark:border-night-700 text-xs flex items-center justify-between">
-                        <span class="text-slate-500 dark:text-slate-400">معرّف المساحة السحابية المشتركة:</span>
-                        <span class="font-mono font-bold text-teal-600 dark:text-teal-400">${spaceId}</span>
-                    </div>
-                    <button onclick="window.pushStateToCloud(true); window.closeModal(); window.showToast('تم تأكيد المزامنة السحابية الفورية', 'success')" class="w-full py-2.5 rounded-xl bg-teal-600 text-white font-extrabold">
-                        مزامنة فورية الآن
-                    </button>
                 </div>
             `);
         };

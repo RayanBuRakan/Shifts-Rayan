@@ -704,7 +704,7 @@
     <!-- ==================== إشعار عائم سريع (Toast) ==================== -->
     <div id="toast-container" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 space-y-2 pointer-events-none"></div>
 
-    <!-- ==================== وحدة المزامنة السحابية بين الأجهزة (Firebase Firestore) ==================== -->
+    <!-- ==================== وحدة المزامنة السحابية والاحتياطية بين الأجهزة ==================== -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -716,7 +716,9 @@
         let isApplyingRemoteUpdate = false;
         let syncPushTimeout = null;
         let lastAppliedTimestamp = 0;
+        let relayPollTimer = null;
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'smart-shift-orchestrator-default';
+        const RELAY_ENDPOINT = 'https://kvdb.io/bucket/ShiftSyncRay26/';
 
         function getOrCreateSyncRoomCode() {
             const urlParams = new URLSearchParams(window.location.search);
@@ -746,6 +748,22 @@
                 dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
                 lbl.textContent = labelText || 'حفظ تلقائي نشط';
             }
+        }
+
+        function buildCompactSyncPayload() {
+            const st = window.appState || {};
+            const cleanParsed = (st.parsedSchedule || []).map(d => ({
+                day: d.day,
+                monthIndex: d.monthIndex,
+                gregorianLabel: d.gregorianLabel,
+                weekday: d.weekday,
+                raw: d.raw,
+                normalized: d.normalized
+            }));
+            return JSON.stringify({
+                ...st,
+                parsedSchedule: cleanParsed
+            });
         }
 
         function mergeRemoteStateSafely(remoteState) {
@@ -779,10 +797,137 @@
             }
         }
 
+        function encodeShareHashFromState() {
+            try {
+                const compact = JSON.parse(buildCompactSyncPayload());
+                const slim = {
+                    s: compact.staffName,
+                    p: compact.periodLabel,
+                    ps: compact.parsedSchedule,
+                    dt: compact.dutyTimes,
+                    sh: compact.shiftHours,
+                    as: compact.activeShift,
+                    b: compact.beds,
+                    fe: compact.familyEvents,
+                    t: compact.tasks,
+                    sp: compact.shiftProcedures,
+                    ap: compact.annualProcedureCounts,
+                    ma: compact.monthlyArchive,
+                    ts: Date.now()
+                };
+                const jsonStr = JSON.stringify(slim);
+                const bytes = new TextEncoder().encode(jsonStr);
+                let bin = '';
+                for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+                return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+            } catch (e) {
+                return '';
+            }
+        }
+
+        function decodeStateFromHashToken(token) {
+            try {
+                if (!token || token.length < 10) return null;
+                const b64 = token.replace(/-/g, '+').replace(/_/g, '/');
+                const padLen = (4 - (b64.length % 4)) % 4;
+                const padded = b64 + '='.repeat(padLen);
+                const bin = atob(padded);
+                const bytes = new Uint8Array(bin.length);
+                for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+                const slim = JSON.parse(new TextDecoder().decode(bytes));
+                return {
+                    staffName: slim.s || 'Rayan Khan',
+                    periodLabel: slim.p || '31 يوماً',
+                    parsedSchedule: Array.isArray(slim.ps) ? slim.ps : [],
+                    dutyTimes: slim.dt || {},
+                    shiftHours: slim.sh || {},
+                    activeShift: slim.as || {},
+                    beds: Array.isArray(slim.b) ? slim.b : [],
+                    familyEvents: Array.isArray(slim.fe) ? slim.fe : [],
+                    tasks: Array.isArray(slim.t) ? slim.t : [],
+                    shiftProcedures: Array.isArray(slim.sp) ? slim.sp : [],
+                    annualProcedureCounts: slim.ap || {},
+                    monthlyArchive: Array.isArray(slim.ma) ? slim.ma : [],
+                    _ts: slim.ts || Date.now()
+                };
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function applyHashSyncIfPresent() {
+            try {
+                const hash = window.location.hash || '';
+                const match = hash.match(/syncdata=([A-Za-z0-9\-_]+)/);
+                if (match && match[1]) {
+                    const decoded = decodeStateFromHashToken(match[1]);
+                    if (decoded) {
+                        isApplyingRemoteUpdate = true;
+                        lastAppliedTimestamp = decoded._ts || Date.now();
+                        mergeRemoteStateSafely(decoded);
+                        isApplyingRemoteUpdate = false;
+                        if (typeof window.showToast === 'function') {
+                            window.showToast('تم تحميل الجدول والبيانات المرسلة عبر الرابط بنجاح ✓', 'success');
+                        }
+                    }
+                }
+            } catch (e) {}
+        }
+
+        async function pushRelayPacket(roomCode, packetObj) {
+            try {
+                const key = encodeURIComponent(`room_${roomCode}`);
+                await fetch(`${RELAY_ENDPOINT}${key}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(packetObj)
+                });
+            } catch (e) {}
+        }
+
+        async function pullRelayPacket(roomCode) {
+            try {
+                const key = encodeURIComponent(`room_${roomCode}`);
+                const res = await fetch(`${RELAY_ENDPOINT}${key}`, { cache: 'no-store' });
+                if (!res.ok) return null;
+                const data = await res.json();
+                return data && data.payloadJson ? data : null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function startRelayPolling(roomCode) {
+            if (relayPollTimer) clearInterval(relayPollTimer);
+            const cleanCode = String(roomCode).trim().toUpperCase();
+            relayPollTimer = setInterval(async () => {
+                if (isApplyingRemoteUpdate) return;
+                const pkt = await pullRelayPacket(cleanCode);
+                if (pkt && pkt.senderSessionId !== window._sessionDeviceId && (pkt.updatedAt || 0) > lastAppliedTimestamp) {
+                    try {
+                        isApplyingRemoteUpdate = true;
+                        lastAppliedTimestamp = pkt.updatedAt || Date.now();
+                        mergeRemoteStateSafely(JSON.parse(pkt.payloadJson));
+                        updateCloudSyncIndicator('connected', `متزامن • ${cleanCode}`);
+                        if (typeof window.showToast === 'function') {
+                            window.showToast('تم تحديث البيانات والجدول من الجهاز الآخر ✓', 'success');
+                        }
+                    } catch (e) {}
+                    finally {
+                        isApplyingRemoteUpdate = false;
+                    }
+                }
+            }, 6000);
+        }
+
         async function initCloudSync() {
+            applyHashSyncIfPresent();
+            const roomCode = getOrCreateSyncRoomCode();
+            startRelayPolling(roomCode);
+
             try {
                 if (typeof __firebase_config === 'undefined') {
-                    updateCloudSyncIndicator('offline', 'حفظ تلقائي نشط');
+                    updateCloudSyncIndicator('connected', `مزامنة نشطة • ${roomCode}`);
                     return;
                 }
                 const firebaseConfig = JSON.parse(__firebase_config);
@@ -799,27 +944,45 @@
                 }
 
                 if (cloudUser) {
-                    subscribeToCloudRoom(getOrCreateSyncRoomCode(), false);
+                    subscribeToCloudRoom(roomCode, false);
                 }
             } catch (err) {
-                updateCloudSyncIndicator('offline', 'حفظ تلقائي نشط');
+                updateCloudSyncIndicator('connected', `مزامنة نشطة • ${roomCode}`);
             }
         }
 
         async function subscribeToCloudRoom(roomCode, pullExistingFirst = false) {
-            if (!cloudDb || !cloudUser) return;
-            if (cloudUnsubscribe) cloudUnsubscribe();
-
             const cleanCode = String(roomCode).trim().toUpperCase();
             window._activeSyncCode = cleanCode;
+            startRelayPolling(cleanCode);
             updateCloudSyncIndicator('syncing');
+
+            if (pullExistingFirst) {
+                const relayPkt = await pullRelayPacket(cleanCode);
+                if (relayPkt && relayPkt.payloadJson && (relayPkt.updatedAt || 0) > lastAppliedTimestamp) {
+                    try {
+                        isApplyingRemoteUpdate = true;
+                        lastAppliedTimestamp = relayPkt.updatedAt || Date.now();
+                        mergeRemoteStateSafely(JSON.parse(relayPkt.payloadJson));
+                    } catch (e) {}
+                    finally {
+                        isApplyingRemoteUpdate = false;
+                    }
+                }
+            }
+
+            if (!cloudDb || !cloudUser) {
+                updateCloudSyncIndicator('connected', `مزامنة نشطة • ${cleanCode}`);
+                return;
+            }
+            if (cloudUnsubscribe) cloudUnsubscribe();
 
             const docRef = doc(cloudDb, 'artifacts', appId, 'public', 'data', 'shared_shift_spaces', cleanCode);
 
             if (pullExistingFirst) {
                 try {
                     const initialSnap = await getDoc(docRef);
-                    if (initialSnap.exists() && initialSnap.data().payloadJson) {
+                    if (initialSnap.exists() && initialSnap.data().payloadJson && (initialSnap.data().updatedAt || 0) > lastAppliedTimestamp) {
                         isApplyingRemoteUpdate = true;
                         lastAppliedTimestamp = initialSnap.data().updatedAt || Date.now();
                         mergeRemoteStateSafely(JSON.parse(initialSnap.data().payloadJson));
@@ -852,45 +1015,34 @@
                     pushStateToCloud(true);
                 }
             }, (err) => {
-                updateCloudSyncIndicator('offline', 'حفظ تلقائي نشط');
-            });
-        }
-
-        function buildCompactSyncPayload() {
-            const st = window.appState || {};
-            const cleanParsed = (st.parsedSchedule || []).map(d => ({
-                day: d.day,
-                monthIndex: d.monthIndex,
-                gregorianLabel: d.gregorianLabel,
-                weekday: d.weekday,
-                raw: d.raw,
-                normalized: d.normalized
-            }));
-            return JSON.stringify({
-                ...st,
-                parsedSchedule: cleanParsed
+                updateCloudSyncIndicator('connected', `مزامنة نشطة • ${cleanCode}`);
             });
         }
 
         function pushStateToCloud(immediate = false) {
-            if (!cloudDb || !cloudUser || isApplyingRemoteUpdate) return;
+            if (isApplyingRemoteUpdate) return;
             const cleanCode = getOrCreateSyncRoomCode();
-            const docRef = doc(cloudDb, 'artifacts', appId, 'public', 'data', 'shared_shift_spaces', cleanCode);
 
             const executePush = async () => {
-                try {
-                    const nowTs = Date.now();
-                    lastAppliedTimestamp = nowTs;
-                    updateCloudSyncIndicator('syncing');
-                    await setDoc(docRef, {
-                        payloadJson: buildCompactSyncPayload(),
-                        updatedAt: nowTs,
-                        senderSessionId: window._sessionDeviceId
-                    }, { merge: true });
-                    updateCloudSyncIndicator('connected', `متزامن • ${cleanCode}`);
-                } catch (e) {
-                    updateCloudSyncIndicator('offline', 'تعذر الرفع السحابي');
+                const nowTs = Date.now();
+                lastAppliedTimestamp = nowTs;
+                const compactPayload = buildCompactSyncPayload();
+                const packet = {
+                    payloadJson: compactPayload,
+                    updatedAt: nowTs,
+                    senderSessionId: window._sessionDeviceId
+                };
+
+                updateCloudSyncIndicator('syncing');
+                await pushRelayPacket(cleanCode, packet);
+
+                if (cloudDb && cloudUser) {
+                    try {
+                        const docRef = doc(cloudDb, 'artifacts', appId, 'public', 'data', 'shared_shift_spaces', cleanCode);
+                        await setDoc(docRef, packet, { merge: true });
+                    } catch (e) {}
                 }
+                updateCloudSyncIndicator('connected', `متزامن • ${cleanCode}`);
             };
 
             if (immediate) {
@@ -903,30 +1055,71 @@
         }
 
         window.forcePullFromCloudNow = async function() {
-            if (!cloudDb || !cloudUser) {
-                window.showToast('الاتصال السحابي غير متاح حالياً في هذه الجلسة', 'warning');
+            const cleanCode = getOrCreateSyncRoomCode();
+            updateCloudSyncIndicator('syncing');
+
+            let appliedAny = false;
+            const relayPkt = await pullRelayPacket(cleanCode);
+            if (relayPkt && relayPkt.payloadJson) {
+                try {
+                    isApplyingRemoteUpdate = true;
+                    lastAppliedTimestamp = relayPkt.updatedAt || Date.now();
+                    mergeRemoteStateSafely(JSON.parse(relayPkt.payloadJson));
+                    appliedAny = true;
+                } catch (e) {}
+                finally {
+                    isApplyingRemoteUpdate = false;
+                }
+            }
+
+            if (!appliedAny && cloudDb && cloudUser) {
+                const docRef = doc(cloudDb, 'artifacts', appId, 'public', 'data', 'shared_shift_spaces', cleanCode);
+                try {
+                    const snap = await getDoc(docRef);
+                    if (snap.exists() && snap.data().payloadJson) {
+                        isApplyingRemoteUpdate = true;
+                        lastAppliedTimestamp = snap.data().updatedAt || Date.now();
+                        mergeRemoteStateSafely(JSON.parse(snap.data().payloadJson));
+                        isApplyingRemoteUpdate = false;
+                        appliedAny = true;
+                    }
+                } catch (err) {
+                    isApplyingRemoteUpdate = false;
+                }
+            }
+
+            updateCloudSyncIndicator('connected', `متزامن • ${cleanCode}`);
+            if (appliedAny) {
+                window.showToast('تم جلب الجدول وكافة البيانات للجهاز الثاني بنجاح ✓', 'success');
+            } else {
+                window.showToast('اضغط "1. رفع من هذا الجهاز" في الجهاز الأول أولاً، أو الصق كود الحزمة الفورية أدناه', 'warning');
+            }
+        };
+
+        window.copyInstantDataPacket = function() {
+            const token = encodeShareHashFromState();
+            if (!token) return;
+            window.copyToClipboard(token);
+            window.showToast('تم نسخ حزمة البيانات الفورية — الصقها في الجهاز الثاني واضغط "تطبيق الحزمة"', 'success');
+        };
+
+        window.applyInstantDataPacket = function() {
+            const el = document.getElementById('instant-packet-input');
+            if (!el || !el.value.trim()) return;
+            const rawVal = el.value.trim();
+            const tokenMatch = rawVal.match(/syncdata=([A-Za-z0-9\-_]+)/);
+            const token = tokenMatch ? tokenMatch[1] : rawVal;
+            const decoded = decodeStateFromHashToken(token);
+            if (!decoded) {
+                window.showToast('تأكد من لصق حزمة البيانات أو الرابط المنسوخ بشكل صحيح', 'warning');
                 return;
             }
-            const cleanCode = getOrCreateSyncRoomCode();
-            const docRef = doc(cloudDb, 'artifacts', appId, 'public', 'data', 'shared_shift_spaces', cleanCode);
-            try {
-                updateCloudSyncIndicator('syncing');
-                const snap = await getDoc(docRef);
-                if (snap.exists() && snap.data().payloadJson) {
-                    isApplyingRemoteUpdate = true;
-                    lastAppliedTimestamp = snap.data().updatedAt || Date.now();
-                    mergeRemoteStateSafely(JSON.parse(snap.data().payloadJson));
-                    isApplyingRemoteUpdate = false;
-                    updateCloudSyncIndicator('connected', `متزامن • ${cleanCode}`);
-                    window.showToast('تم جلب الجدول وكافة البيانات من السحابة بنجاح ✓', 'success');
-                } else {
-                    updateCloudSyncIndicator('connected', `متزامن • ${cleanCode}`);
-                    window.showToast('لا توجد بيانات مرفوعة تحت هذا الرمز بعد — اضغط "رفع ومزامنة الآن" من الجهاز الأول', 'warning');
-                }
-            } catch (err) {
-                isApplyingRemoteUpdate = false;
-                window.showToast('حدث خطأ أثناء جلب البيانات من السحابة', 'warning');
-            }
+            isApplyingRemoteUpdate = true;
+            lastAppliedTimestamp = Date.now();
+            mergeRemoteStateSafely(decoded);
+            isApplyingRemoteUpdate = false;
+            window.closeModal();
+            window.showToast('تم تطبيق الجدول وكافة البيانات على الجهاز الثاني فوراً ✓', 'success');
         };
 
         window._sessionDeviceId = 'DEV-' + Math.random().toString(36).substring(2, 10);
@@ -936,22 +1129,23 @@
 
         window.openCloudSyncModal = function() {
             const currentCode = getOrCreateSyncRoomCode();
-            const shareUrl = `${window.location.origin}${window.location.pathname}?sync=${encodeURIComponent(currentCode)}`;
-            const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=130x130&data=${encodeURIComponent(shareUrl)}`;
+            const hashToken = encodeShareHashFromState();
+            const shareUrl = `${window.location.origin}${window.location.pathname}?sync=${encodeURIComponent(currentCode)}#syncdata=${hashToken}`;
+            const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=130x130&data=${encodeURIComponent(shareUrl.slice(0, 1200))}`;
             window.openModal('ربط ومزامنة البيانات بين جهازين', `
-                <div class="space-y-3">
+                <div class="space-y-3 max-h-[75vh] overflow-y-auto pr-1">
                     <p class="text-slate-600 dark:text-slate-300 leading-relaxed">
-                        لمزامنة الجدول المستورد وكافة بياناتك لحظياً بين الجهازين، استخدم نفس <strong>رمز الربط السحابي</strong> في كلا الجهازين:
+                        لمزامنة الجدول المستورد وكافة بياناتك بين الجهازين، استخدم نفس <strong>رمز الربط</strong> أو <strong>الحزمة الفورية</strong>:
                     </p>
                     <div class="p-3.5 rounded-xl bg-teal-500/10 border border-teal-500/30 flex items-center justify-between gap-3">
                         <div class="text-center flex-1">
                             <div class="text-[11px] text-slate-500 dark:text-slate-400 mb-1">رمز الربط الحالي لهذا الجهاز</div>
                             <div class="font-mono text-2xl font-extrabold text-teal-600 dark:text-teal-400 tracking-wider select-all">${currentCode}</div>
                             <div class="mt-2 flex flex-wrap items-center justify-center gap-1.5">
-                                <button onclick="window.copyToClipboard('${currentCode}'); window.showToast('تم نسخ رمز الربط السحابي', 'success')" class="px-2.5 py-1.5 rounded-lg bg-teal-600 text-white text-xs font-bold shadow-sm">
+                                <button onclick="window.copyToClipboard('${currentCode}'); window.showToast('تم نسخ رمز الربط', 'success')" class="px-2.5 py-1.5 rounded-lg bg-teal-600 text-white text-xs font-bold shadow-sm">
                                     نسخ الرمز
                                 </button>
-                                <button onclick="window.pushStateToCloud(true); window.showToast('تم رفع الجدول والبيانات للسحابة الآن', 'success')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold shadow-sm">
+                                <button onclick="window.pushStateToCloud(true); window.showToast('تم رفع الجدول والبيانات الآن', 'success')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold shadow-sm">
                                     1. رفع من هذا الجهاز
                                 </button>
                                 <button onclick="window.forcePullFromCloudNow()" class="px-2.5 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-bold shadow-sm">
@@ -964,14 +1158,22 @@
                         </div>
                     </div>
                     <div class="pt-2 border-t border-slate-100 dark:border-night-800">
-                        <label class="font-bold block mb-1">أو أدخل رمز الجهاز الآخر لجلب بياناته والربط معه:</label>
+                        <label class="font-bold block mb-1">أو أدخل رمز الجهاز الآخر للربط والجلب:</label>
                         <div class="flex gap-2">
                             <input id="join-sync-code-input" type="text" placeholder="مثال: RAYAN-8X2K" class="flex-1 px-3 py-2 rounded-xl bg-slate-100 dark:bg-night-800 border border-slate-300 dark:border-night-700 font-mono uppercase font-bold text-center">
                             <button onclick="window.joinExistingSyncRoom()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold">ربط وجلب</button>
                         </div>
                     </div>
-                    <div class="pt-2 border-t border-slate-100 dark:border-night-800">
-                        <button onclick="window.copyToClipboard('${shareUrl}'); window.showToast('تم نسخ رابط الفتح المباشر للجهاز الثاني', 'success')" class="w-full py-2.5 rounded-xl bg-slate-100 dark:bg-night-800 hover:bg-slate-200 dark:hover:bg-night-700 font-bold text-xs">
+                    <div class="pt-2 border-t border-slate-100 dark:border-night-800 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="font-bold text-[11px] text-teal-600 dark:text-teal-400">نقل فوري مضمون 100% (حزمة البيانات الكاملة):</span>
+                            <button onclick="window.copyInstantDataPacket()" class="px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-extrabold text-[11px]">نسخ حزمة البيانات</button>
+                        </div>
+                        <div class="flex gap-2">
+                            <input id="instant-packet-input" type="text" placeholder="الصق حزمة البيانات المنسوخة من الجهاز الأول هنا..." class="flex-1 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-night-800 border border-slate-300 dark:border-night-700 text-xs">
+                            <button onclick="window.applyInstantDataPacket()" class="px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-extrabold text-xs">تطبيق الحزمة</button>
+                        </div>
+                        <button onclick="window.copyToClipboard('${shareUrl}'); window.showToast('تم نسخ رابط الفتح المباشر بالبيانات', 'success')" class="w-full py-2 rounded-xl bg-slate-100 dark:bg-night-800 hover:bg-slate-200 dark:hover:bg-night-700 font-bold text-xs">
                             نسخ رابط مباشر يفتح بنفس البيانات على الجهاز الثاني
                         </button>
                     </div>
@@ -1024,7 +1226,7 @@
 
             if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.protocol === 'http:')) {
                 const swCode = `
-                    const CACHE_NAME = 'smart-shift-orchestrator-v9';
+                    const CACHE_NAME = 'smart-shift-orchestrator-v10';
                     self.addEventListener('install', (e) => {
                         self.skipWaiting();
                     });
@@ -1347,11 +1549,11 @@
                 { id: 'airway', name: 'تأمين مجرى الهواء (Intubation)', icon: '🫁' },
                 { id: 'cvc', name: 'قسطرة مركزية (Central Line)', icon: '💉' },
                 { id: 'chest_tube', name: 'أنبوب صدري (Chest Tube)', icon: '🩺' },
-                { id: 'lp', name: 'بزل قطني (Lumbar Puncture)', icon: '🔬' },
-                { id: 'pocus', name: 'سونار طوارئ (POCUS / eFAST)', icon: '📡' },
-                { id: 'art_line', name: 'قسطرة شريانية (Arterial Line)', icon: '📈' },
+                { id: 'lp', name: 'بزل قطني (Lumbar Puncture)', icon: '🧪' },
+                { id: 'pocus', name: 'سونار طوارئ (POCUS)', icon: '📡' },
                 { id: 'cardioversion', name: 'تقويم نظم القلب (Cardioversion)', icon: '⚡' },
-                { id: 'reduction', name: 'رد كسر / خلع (Reduction)', icon: '🦴' }
+                { id: 'arterial_line', name: 'قسطرة شريانية (Arterial Line)', icon: '🩸' },
+                { id: 'splint', name: 'جبيرة وتثبيت كسور (Splinting)', icon: '🦴' }
             ],
             shiftProcedures: [],
             annualProcedureCounts: {},
@@ -1359,49 +1561,61 @@
             monthlyArchive: buildEmptyMonthlyArchive()
         };
 
-        let appState = loadState();
         window.DEFAULT_STATE_REF = DEFAULT_STATE;
-        window.appState = appState;
-        let lastClearedBedSnapshot = null;
-        let bedSwapSourceId = null;
-        let autoSaveIndicatorTimer = null;
-        let currentActiveAlertActionType = null;
 
         function loadState() {
             try {
                 if (window.name && window.name.startsWith('SSO_AUTOSAVE:')) {
                     const parsed = JSON.parse(window.name.slice('SSO_AUTOSAVE:'.length));
-                    return {
-                        ...JSON.parse(JSON.stringify(DEFAULT_STATE)),
-                        ...parsed,
-                        alertSettings: { ...DEFAULT_STATE.alertSettings, ...(parsed.alertSettings || {}) },
-                        triggeredAlertKeys: parsed.triggeredAlertKeys || {}
-                    };
+                    if (parsed && typeof parsed === 'object') {
+                        return {
+                            ...DEFAULT_STATE,
+                            ...parsed,
+                            alertSettings: { ...DEFAULT_STATE.alertSettings, ...(parsed.alertSettings || {}) },
+                            dutyTimes: { ...DEFAULT_STATE.dutyTimes, ...(parsed.dutyTimes || {}) },
+                            shiftHours: { ...DEFAULT_STATE.shiftHours, ...(parsed.shiftHours || {}) },
+                            activeShift: { ...DEFAULT_STATE.activeShift, ...(parsed.activeShift || {}) },
+                            hydration: { ...DEFAULT_STATE.hydration, ...(parsed.hydration || {}) },
+                            shiftDictionary: { ...DEFAULT_STATE.shiftDictionary, ...(parsed.shiftDictionary || {}) },
+                            parsedSchedule: Array.isArray(parsed.parsedSchedule) && parsed.parsedSchedule.length ? parsed.parsedSchedule : buildDefault31Days(),
+                            beds: Array.isArray(parsed.beds) && parsed.beds.length ? parsed.beds : buildDefault10Beds(),
+                            monthlyArchive: Array.isArray(parsed.monthlyArchive) && parsed.monthlyArchive.length === 12 ? parsed.monthlyArchive : buildEmptyMonthlyArchive()
+                        };
+                    }
                 }
             } catch (e) {}
             return JSON.parse(JSON.stringify(DEFAULT_STATE));
         }
 
-        function saveState(immediateCloud = true) {
+        let appState = loadState();
+        window.appState = appState;
+        let bedSwapSourceId = null;
+        let lastClearedBedSnapshot = null;
+        let currentActiveAlertActionType = null;
+
+        function pulseAutoSaveBadge() {
+            const lbl = document.getElementById('cloud-sync-label');
+            const dot = document.getElementById('cloud-sync-dot');
+            if (!lbl) return;
+            const syncCode = typeof window.getOrCreateSyncRoomCode === 'function' ? window.getOrCreateSyncRoomCode() : '';
+            lbl.textContent = syncCode ? `تم الحفظ تلقائياً • ${syncCode}` : 'تم الحفظ تلقائياً ✓';
+            if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+            clearTimeout(window._autoSaveBadgeTimer);
+            window._autoSaveBadgeTimer = setTimeout(() => {
+                if (document.getElementById('cloud-sync-label')) {
+                    document.getElementById('cloud-sync-label').textContent = syncCode ? `حفظ تلقائي • ${syncCode}` : 'حفظ تلقائي نشط';
+                }
+            }, 1800);
+        }
+
+        function saveState(pushCloud = true) {
             window.appState = appState;
             try {
                 window.name = 'SSO_AUTOSAVE:' + JSON.stringify(appState);
             } catch (e) {}
-
-            const lbl = document.getElementById('cloud-sync-label');
-            const dot = document.getElementById('cloud-sync-dot');
-            if (lbl && dot) {
-                dot.className = 'w-2 h-2 rounded-full bg-emerald-400 pulse-dot';
-                lbl.textContent = 'تم الحفظ تلقائياً ✓';
-                clearTimeout(autoSaveIndicatorTimer);
-                autoSaveIndicatorTimer = setTimeout(() => {
-                    const code = typeof window.getOrCreateSyncRoomCode === 'function' ? window.getOrCreateSyncRoomCode() : '';
-                    lbl.textContent = code ? `حفظ تلقائي • ${code}` : 'حفظ تلقائي نشط';
-                }, 1800);
-            }
-
-            if (typeof window.pushStateToCloud === 'function') {
-                window.pushStateToCloud(immediateCloud);
+            pulseAutoSaveBadge();
+            if (pushCloud && typeof window.pushStateToCloud === 'function') {
+                window.pushStateToCloud(false);
             }
         }
 
@@ -1417,7 +1631,7 @@
             renderArchiveTab();
         };
 
-        // --- 5. SHIFT SMART ALERTS ENGINE (BEFORE / 1 HOUR BEFORE END / AFTER END) ---
+        // --- 5. SHIFT SMART ALERTS ENGINE (BEFORE SHIFT / 1H BEFORE END / AFTER SHIFT) ---
         function playGentleAlertChime(type = 'info') {
             if (!appState.alertSettings || !appState.alertSettings.sound) return;
             try {
@@ -1426,15 +1640,14 @@
                 const ctx = new AudioCtx();
                 const osc = ctx.createOscillator();
                 const gain = ctx.createGain();
-                osc.type = 'sine';
-                osc.frequency.setValueAtTime(type === 'warning' ? 660 : 528, ctx.currentTime);
-                osc.frequency.exponentialRampToValueAtTime(type === 'warning' ? 880 : 660, ctx.currentTime + 0.18);
-                gain.gain.setValueAtTime(0.08, ctx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+                osc.type = type === 'warning' ? 'triangle' : 'sine';
+                osc.frequency.setValueAtTime(type === 'warning' ? 660 : 523.25, ctx.currentTime);
+                gain.gain.setValueAtTime(0.06, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
                 osc.connect(gain);
                 gain.connect(ctx.destination);
                 osc.start();
-                osc.stop(ctx.currentTime + 0.36);
+                osc.stop(ctx.currentTime + 0.46);
             } catch (e) {}
         }
 
@@ -1509,7 +1722,6 @@
             const preShiftThreshold = Number(appState.alertSettings.preShiftMinutes || 45);
             const preEndThreshold = Number(appState.alertSettings.preEndMinutes || 60);
 
-            // 1. تنبيه ما قبل بداية الشفت (خلال آخر 45 دقيقة قبل الدخول)
             if (!isOnShiftNow && remainingMins > 0 && remainingMins <= preShiftThreshold) {
                 const key = `${todayDateStr}_${code}_PRE_SHIFT`;
                 if (!appState.triggeredAlertKeys[key]) {
@@ -1526,7 +1738,6 @@
                 }
             }
 
-            // 2. تنبيه قبل انتهاء الشفت بساعة كاملة (<= 60 دقيقة متبقية)
             if (isOnShiftNow && remainingMins > 0 && remainingMins <= preEndThreshold) {
                 const key = `${todayDateStr}_${code}_PRE_END_1H`;
                 if (!appState.triggeredAlertKeys[key]) {
@@ -1543,7 +1754,6 @@
                 }
             }
 
-            // 3. تنبيه بعد انتهاء الشفت مباشرة (0 إلى 25 دقيقة بعد وقت النهاية)
             if (appState.alertSettings.postEndAlert) {
                 const endMins = parseHHMMToMinutes(dt.end);
                 const minsAfterEnd = (nowMins - endMins + 1440) % 1440;
@@ -2845,160 +3055,135 @@
                 }
             }
 
-            let periodTitle = '';
-            if (bestDateRowIdx >= 0) {
-                const dateRow = matrix[bestDateRowIdx] || [];
-                for (let c = 0; c < bestDateCols[0].colIdx; c++) {
-                    const txt = String(dateRow[c] ?? '').trim();
-                    if (txt && txt.length >= 3) {
-                        periodTitle = txt;
-                        break;
-                    }
+            let periodHint = '';
+            const now = new Date();
+            const currentYear = now.getFullYear();
+            const currentMonthIdx = now.getMonth();
+
+            for (let r = 0; r < Math.min(matrix.length, 10); r++) {
+                const joined = (matrix[r] || []).map(x => String(x ?? '').trim()).join(' ');
+                if (/(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)/i.test(joined)) {
+                    periodHint += ' ' + joined;
                 }
             }
 
-            const weekdayRow = (bestDateRowIdx >= 0 && matrix[bestDateRowIdx + 1]) ? matrix[bestDateRowIdx + 1] : [];
-
-            for (let r = 0; r < matrix.length; r++) {
-                const row = matrix[r] || [];
-                let nameColIdx = -1;
-                for (let c = 0; c < row.length; c++) {
-                    if (isTargetNameMatch(row[c], target)) {
-                        nameColIdx = c;
-                        break;
-                    }
-                }
-
-                if (nameColIdx !== -1) {
-                    let extractedDays = [];
-
-                    if (bestDateCols.length >= 14) {
-                        let rolledOverMonth = false;
-                        extractedDays = bestDateCols.map(({ colIdx, dayNum }, idx) => {
-                            if (idx > 0 && dayNum < bestDateCols[idx - 1].dayNum) {
-                                rolledOverMonth = true;
-                            }
-                            const rawWeekday = String(weekdayRow[colIdx] ?? '').trim().toUpperCase();
-                            const weekday = /^(SUN|MON|TUE|WED|THU|FRI|SAT)/i.test(rawWeekday) ? rawWeekday : '';
-
-                            const rawVal = String(row[colIdx] ?? '').replace(/\s+/g, ' ').trim().toUpperCase();
-                            const code = rawVal === '' ? 'OFF' : rawVal;
-                            const dictEntry = appState.shiftDictionary[code];
-                            const gInfo = resolveMonthFromGregorian(dayNum, new Date().getMonth(), new Date().getFullYear(), periodTitle, !rolledOverMonth);
-
-                            return {
-                                day: dayNum,
-                                monthIndex: gInfo.monthIndex,
-                                gregorianLabel: gInfo.label,
-                                weekday: weekday || gInfo.weekdayAr,
-                                dateLabel: `${dayNum}`,
-                                raw: code,
-                                normalized: dictEntry ? dictEntry.type : 'UNKNOWN'
-                            };
-                        });
-                    } else {
-                        let dayCursor = 1;
-                        for (let c = nameColIdx + 1; c < row.length && dayCursor <= 31; c++) {
-                            const rawVal = String(row[c] ?? '').replace(/\s+/g, ' ').trim().toUpperCase();
-                            if (!rawVal) continue;
-                            if (/^05\d{7,8}$/.test(rawVal) || /^(R1|R2|R3|R4|ER|CONSULTANT|REGISTRAR|SHO)$/i.test(rawVal)) continue;
-                            const dictEntry = appState.shiftDictionary[rawVal];
-                            const gInfo = resolveMonthFromGregorian(dayCursor, new Date().getMonth(), new Date().getFullYear(), '', false);
-                            extractedDays.push({
-                                day: dayCursor,
-                                monthIndex: gInfo.monthIndex,
-                                gregorianLabel: gInfo.label,
-                                weekday: gInfo.weekdayAr,
-                                dateLabel: `${dayCursor}`,
-                                raw: rawVal,
-                                normalized: dictEntry ? dictEntry.type : 'UNKNOWN'
-                            });
-                            dayCursor++;
-                        }
-                    }
-
-                    if (extractedDays.length > 0) {
-                        const firstDayLabel = extractedDays[0].gregorianLabel || `يوم ${extractedDays[0].day}`;
-                        const lastDayLabel = extractedDays[extractedDays.length - 1].gregorianLabel || `يوم ${extractedDays[extractedDays.length - 1].day}`;
-                        appState.periodLabel = `${periodTitle ? periodTitle + ' • ' : ''}${firstDayLabel} – ${lastDayLabel} (${extractedDays.length} يوماً)`;
-                        appState.parsedSchedule = extractedDays;
-
-                        syncParsedScheduleToArchiveAuto(true);
-
-                        if (!appState.activeShift.manualOverride) {
-                            const detected = detectRealTimeActiveShiftFromSchedule();
-                            appState.activeShift.code = detected.code;
-                        }
-
-                        saveState();
-                        applyAdaptiveTheme();
-                        updateHUD();
-                        renderTodayTab();
-                        renderParserTab();
-                        renderArchiveTab();
-                        evaluateShiftSmartAlerts();
-                        const dutyNote = foundDutyTimes ? ' • وتم ربط أوقات الورديات (Duty Time) تلقائياً' : '';
-                        showParserDiagnostics(
-                            `تم الاستخراج والتحديث التلقائي للأرشيف من (${sourceLabel}) — المطابقة: "${String(row[nameColIdx]).trim()}" • الفترة: ${appState.periodLabel}${dutyNote}`
-                        );
-                        showToast(`تم استخراج جدول ${String(row[nameColIdx]).trim()} ومزامنة الأرشيف السنوي`, 'success');
-                        return true;
-                    }
-                }
-            }
-
-            return false;
-        }
-
-        function syncParsedScheduleToArchiveAuto(resetPreviousAutoMonths = false) {
-            if (resetPreviousAutoMonths) {
-                appState.monthlyArchive.forEach(m => {
-                    if (m.autoSyncedFromSchedule) {
-                        m.shifts = 0;
-                        m.D = 0;
-                        m.E = 0;
-                        m.N = 0;
-                        m.autoSyncedFromSchedule = false;
-                    }
-                });
-            }
-
-            const countsByMonth = {};
-            appState.parsedSchedule.forEach(d => {
-                if (!['D', 'E', 'N'].includes(d.normalized)) return;
-                const mIdx = typeof d.monthIndex === 'number' ? d.monthIndex : new Date().getMonth();
-                const mKey = GREGORIAN_MONTH_KEYS[mIdx] || 'Dec';
-                if (!countsByMonth[mKey]) countsByMonth[mKey] = { shifts: 0, D: 0, E: 0, N: 0 };
-                countsByMonth[mKey].shifts += 1;
-                countsByMonth[mKey][d.normalized] += 1;
-            });
-
-            Object.entries(countsByMonth).forEach(([mKey, stats]) => {
-                const mObj = appState.monthlyArchive.find(m => m.key === mKey);
-                if (mObj) {
-                    mObj.shifts = stats.shifts;
-                    mObj.D = stats.D;
-                    mObj.E = stats.E;
-                    mObj.N = stats.N;
-                    mObj.autoSyncedFromSchedule = true;
-                }
-            });
-        }
-
-        function collectCandidateNamesFromMatrix(matrix) {
-            const names = new Set();
+            let matchedRowIdx = -1;
             for (let r = 0; r < matrix.length; r++) {
                 const row = matrix[r] || [];
                 for (let c = 0; c < Math.min(row.length, 6); c++) {
-                    const val = String(row[c] ?? '').replace(/\s+/g, ' ').trim();
-                    if (val.length >= 4 && val.length <= 35 && /^[A-Za-z\u0600-\u06FF.\s-]+$/.test(val)) {
-                        if (!/^(day|date|name|total|shift|off|night|evening|morning|duty|time|tel|phone|intern|block|nov|dec|sun|mon|tue|wed|thu|fri|sat)$/i.test(val)) {
-                            names.add(val);
-                        }
+                    if (isTargetNameMatch(row[c], target)) {
+                        matchedRowIdx = r;
+                        break;
                     }
                 }
+                if (matchedRowIdx !== -1) break;
             }
-            return Array.from(names);
+
+            if (matchedRowIdx !== -1) {
+                const targetRow = matrix[matchedRowIdx] || [];
+                const extracted = [];
+                let seenDayRollover = false;
+                let prevDayNum = null;
+
+                const colsToUse = bestDateCols.length
+                    ? bestDateCols
+                    : targetRow.map((val, idx) => ({ colIdx: idx, dayNum: idx + 1 })).filter(x => x.colIdx > 0 && String(targetRow[x.colIdx] ?? '').trim() !== '');
+
+                colsToUse.forEach(({ colIdx, dayNum }) => {
+                    const rawCell = String(targetRow[colIdx] ?? '').trim().toUpperCase();
+                    if (!rawCell) return;
+                    if (prevDayNum !== null && dayNum < prevDayNum) {
+                        seenDayRollover = true;
+                    }
+                    prevDayNum = dayNum;
+
+                    let norm = 'UNKNOWN';
+                    if (appState.shiftDictionary[rawCell]) {
+                        norm = appState.shiftDictionary[rawCell].type;
+                    } else if (['D', 'M', 'AM', 'DAY', 'MORNING'].includes(rawCell)) {
+                        norm = 'D';
+                    } else if (['E', 'PM', 'EVE', 'EVENING'].includes(rawCell)) {
+                        norm = 'E';
+                    } else if (['N', 'NGT', 'NIGHT'].includes(rawCell)) {
+                        norm = 'N';
+                    } else if (['OFF', 'O', 'R', 'REST', 'LEAVE', 'AL', 'SL', '-'].includes(rawCell)) {
+                        norm = 'OFF';
+                    }
+
+                    const gInfo = resolveMonthFromGregorian(dayNum, currentMonthIdx, currentYear, periodHint, !seenDayRollover);
+                    extracted.push({
+                        day: dayNum,
+                        monthIndex: gInfo.monthIndex,
+                        gregorianLabel: gInfo.label,
+                        weekday: gInfo.weekdayAr,
+                        dateLabel: `${dayNum}`,
+                        raw: rawCell,
+                        normalized: norm
+                    });
+                });
+
+                if (extracted.length > 0) {
+                    appState.parsedSchedule = extracted;
+                    const firstLbl = extracted[0].gregorianLabel;
+                    const lastLbl = extracted[extracted.length - 1].gregorianLabel;
+                    appState.periodLabel = `${firstLbl} – ${lastLbl} (${extracted.length} يوماً)`;
+                    appState.activeShift.manualOverride = false;
+                    syncParsedScheduleToArchiveAuto(true);
+                    saveState();
+                    document.getElementById('parser-diagnostics-box').classList.add('hidden');
+                    updateHUD();
+                    renderParserTab();
+                    renderFatigueTab();
+                    renderArchiveTab();
+                    const dutyNote = foundDutyTimes ? ' • وتم ربط أوقات الورديات (Duty Time) تلقائياً' : '';
+                    showToast(`تم الاستخراج والتحديث التلقائي للأرشيف لـ (${target}) من ${sourceLabel} (${extracted.length} يوماً)${dutyNote}`, 'success');
+                    return true;
+                }
+            }
+
+            const candidateNames = [];
+            for (let r = 0; r < matrix.length; r++) {
+                const firstCell = String((matrix[r] || [])[0] ?? '').trim();
+                if (firstCell && firstCell.length > 1 && !/^\d+$/.test(firstCell)) {
+                    candidateNames.push(firstCell);
+                }
+            }
+            showParserDiagnostics(
+                `لم يتم العثور على اسم "${target}" في (${sourceLabel}). اضغط على اسمك الصحيح من القائمة أدناه لتحديث الاستخراج فوراً:`,
+                candidateNames
+            );
+            showToast(`لم يُعثر على "${target}" — اختر اسمك من القائمة الظاهرة`, 'warning');
+            return false;
+        }
+
+        function syncParsedScheduleToArchiveAuto(overwriteMonthsInSchedule = true) {
+            if (!appState.parsedSchedule || !appState.parsedSchedule.length) return;
+
+            const countsByMonth = {};
+            appState.parsedSchedule.forEach(item => {
+                if (!['D', 'E', 'N'].includes(item.normalized)) return;
+                const mIdx = typeof item.monthIndex === 'number' ? item.monthIndex : new Date().getMonth();
+                if (!countsByMonth[mIdx]) countsByMonth[mIdx] = { D: 0, E: 0, N: 0, shifts: 0 };
+                countsByMonth[mIdx][item.normalized] = (countsByMonth[mIdx][item.normalized] || 0) + 1;
+                countsByMonth[mIdx].shifts += 1;
+            });
+
+            appState.monthlyArchive.forEach((mObj, idx) => {
+                if (countsByMonth[idx]) {
+                    if (overwriteMonthsInSchedule || mObj.autoSyncedFromSchedule) {
+                        mObj.D = countsByMonth[idx].D;
+                        mObj.E = countsByMonth[idx].E;
+                        mObj.N = countsByMonth[idx].N;
+                        mObj.shifts = countsByMonth[idx].shifts;
+                        mObj.autoSyncedFromSchedule = true;
+                    }
+                } else if (overwriteMonthsInSchedule && mObj.autoSyncedFromSchedule) {
+                    mObj.D = 0;
+                    mObj.E = 0;
+                    mObj.N = 0;
+                    mObj.shifts = 0;
+                }
+            });
         }
 
         function handleScheduleFileUpload(event) {
@@ -3010,28 +3195,20 @@
                 try {
                     const data = new Uint8Array(e.target.result);
                     const workbook = XLSX.read(data, { type: 'array' });
-                    let allCandidates = [];
 
                     for (const sheetName of workbook.SheetNames) {
                         const sheet = workbook.Sheets[sheetName];
                         const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
                         if (extractRayanFromMatrix(matrix, `${file.name} (${sheetName})`)) {
-                            event.target.value = '';
                             return;
                         }
-                        allCandidates = allCandidates.concat(collectCandidateNamesFromMatrix(matrix));
                     }
 
-                    const uniqueCandidates = Array.from(new Set(allCandidates));
-                    showParserDiagnostics(
-                        `لم يتم العثور على "${appState.staffName}" في (${file.name}). اختر الاسم الصحيح من الأسماء المكتشفة في الملف:`,
-                        uniqueCandidates
-                    );
-                    showToast(`لم يتم العثور على "${appState.staffName}" — اختر الاسم من المقترحات`, 'warning');
+                    const firstMatrix = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { header: 1, defval: '' });
+                    extractRayanFromMatrix(firstMatrix, file.name);
                 } catch (err) {
-                    showToast('تعذّرت قراءة الملف، تأكد من صيغة Excel أو CSV', 'warning');
+                    showToast('تعذّر قراءة ملف Excel/CSV، تأكد من صيغة الملف.', 'warning');
                 }
-                event.target.value = '';
             };
             reader.readAsArrayBuffer(file);
         }

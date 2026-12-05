@@ -1,0 +1,3190 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>منسّق الورديات الذكي | Smart Shift & Operations Orchestrator</title>
+    <meta name="theme-color" content="#090d16">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="منسّق الورديات">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- SheetJS for real Excel (.xlsx, .xls, .csv) parsing -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <!-- Google Fonts: Cairo & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Cairo', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        night: {
+                            950: '#090d16',
+                            900: '#0f172a',
+                            800: '#1e293b',
+                            700: '#334155'
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            transition: background-color 0.4s ease, color 0.4s ease;
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        @keyframes pulseGlow {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.72; transform: scale(1.03); }
+        }
+        .pulse-dot { animation: pulseGlow 2s infinite ease-in-out; }
+
+        @keyframes ecgDraw {
+            0% { stroke-dashoffset: 320; }
+            100% { stroke-dashoffset: 0; }
+        }
+        .ecg-line {
+            stroke-dasharray: 320;
+            stroke-dashoffset: 0;
+            animation: ecgDraw 2.2s linear infinite;
+        }
+
+        .privacy-blur {
+            filter: blur(6px);
+            user-select: none;
+            transition: filter 0.25s ease;
+        }
+
+        @media print {
+            .no-print { display: none !important; }
+            body { background: #fff !important; color: #000 !important; }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-night-950 dark:text-slate-100 min-h-screen pb-24">
+
+    <!-- ==================== شاشة الترحيب الذكية (10 ثوانٍ + النبض الحي + أوف داي والمناوبة القادمة) ==================== -->
+    <div id="welcome-splash" class="fixed inset-0 z-[100] bg-night-950/98 backdrop-blur-xl flex flex-col items-center justify-center p-5 transition-opacity duration-500">
+        <div class="w-full max-w-md bg-night-900/95 border border-night-800 rounded-3xl p-6 shadow-2xl text-center relative overflow-hidden">
+            <div class="absolute -top-24 -right-24 w-48 h-48 bg-teal-500/15 rounded-full blur-3xl pointer-events-none"></div>
+            <div class="absolute -bottom-24 -left-24 w-48 h-48 bg-indigo-500/15 rounded-full blur-3xl pointer-events-none"></div>
+
+            <!-- أيقونة النبض الحي -->
+            <div class="relative mx-auto w-20 h-20 rounded-2xl bg-gradient-to-br from-teal-500 to-emerald-600 flex items-center justify-center text-white shadow-xl shadow-teal-500/25 mb-3 pulse-dot">
+                <svg class="w-10 h-10" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+                </svg>
+            </div>
+
+            <!-- خط نبض القلب ECG -->
+            <div class="w-48 mx-auto mb-2.5 opacity-85">
+                <svg viewBox="0 0 240 40" class="w-full h-8">
+                    <path class="ecg-line" fill="none" stroke="#14b8a6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+                          d="M0,20 L55,20 L65,20 L73,8 L82,34 L92,4 L102,28 L110,20 L165,20 L173,12 L180,26 L187,20 L240,20"/>
+                </svg>
+            </div>
+
+            <span class="inline-block text-[11px] font-bold px-3 py-1 rounded-full bg-teal-500/15 text-teal-400 border border-teal-500/25 mb-2">
+                منسّق الورديات الذكي • طوارئ
+            </span>
+            <h2 id="splash-greeting" class="text-xl font-extrabold text-white mb-1">مرحباً د. Rayan Khan</h2>
+            <p id="splash-date-line" class="text-xs text-slate-400 mb-4"></p>
+
+            <!-- بطاقة حالة اليوم (مناوبة حالية أو أوف داي بتاريخ اليوم) -->
+            <div id="splash-today-card" class="bg-night-800/90 border border-night-700 rounded-2xl p-4 mb-3 text-right">
+                <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-[11px] text-slate-400 font-bold" id="splash-status-caption">حالة اليوم من الجدول</span>
+                    <span id="splash-shift-badge" class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-lg bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">N • ليلي</span>
+                </div>
+                <div id="splash-shift-title" class="text-base font-extrabold text-white mb-1">وردية ليلية (N) • 23:00 - 07:00</div>
+                <div class="flex items-center justify-between text-[11px] text-slate-400">
+                    <span id="splash-beds-summary">الأسرة النشطة: 0 / 10</span>
+                    <span id="splash-patients-summary">مرضى الشفت: 0</span>
+                </div>
+            </div>
+
+            <!-- صندوق المناوبة القادمة (يظهر بوضوح خاصة في أيام الأوف داي أو قبل الشفت) -->
+            <div id="splash-next-shift-box" class="bg-teal-950/40 border border-teal-500/30 rounded-2xl p-3.5 mb-4 text-right">
+                <div class="flex items-center justify-between mb-1">
+                    <span class="text-[11px] font-extrabold text-teal-400">المناوبة القادمة في جدولك</span>
+                    <span id="splash-next-shift-date" class="text-[11px] font-mono text-slate-300">--</span>
+                </div>
+                <div id="splash-next-shift-detail" class="text-xs font-bold text-white">لم يتم تحديد مناوبة قادمة بعد</div>
+            </div>
+
+            <!-- أزرار الدخول السريع -->
+            <div class="grid grid-cols-2 gap-2.5 mb-4">
+                <button onclick="dismissWelcomeSplash('beds')" class="py-3 px-3 rounded-2xl bg-teal-600 hover:bg-teal-500 text-white font-extrabold text-xs shadow-lg shadow-teal-600/20 transition flex items-center justify-center gap-1.5">
+                    <span>ابدأ الوردية (الأسرة)</span>
+                </button>
+                <button onclick="dismissWelcomeSplash('today')" class="py-3 px-3 rounded-2xl bg-night-800 hover:bg-night-700 text-slate-200 border border-night-700 font-bold text-xs transition flex items-center justify-center gap-1.5">
+                    <span>اليوم والإحاطة</span>
+                </button>
+            </div>
+
+            <!-- مؤشر الإغلاق التلقائي (10 ثوانٍ) -->
+            <div class="space-y-1.5">
+                <div class="w-full h-1.5 bg-night-800 rounded-full overflow-hidden">
+                    <div id="splash-auto-bar" class="h-full bg-gradient-to-l from-teal-400 to-indigo-400 rounded-full transition-all duration-100" style="width: 100%"></div>
+                </div>
+                <div class="flex items-center justify-between text-[11px] text-slate-400">
+                    <span id="splash-timer-text">دخول تلقائي خلال 10 ثوانٍ...</span>
+                    <button onclick="pauseSplashAutoClose()" id="splash-pin-btn" class="text-teal-400 hover:underline font-bold">تثبيت الشاشة</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== الشريط العلوي + عدّاد الشفت الحي (LIVE SHIFT HUD) ==================== -->
+    <header class="sticky top-0 z-40 bg-white/95 dark:bg-night-900/95 backdrop-blur-md border-b border-slate-200 dark:border-night-800 shadow-sm no-print">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5">
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                    <button onclick="reopenWelcomeSplash()" title="شاشة الترحيب وبصمة الشفت" class="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-500 to-emerald-600 flex items-center justify-center text-white font-extrabold shadow-md hover:scale-105 transition">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+                        </svg>
+                    </button>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 class="text-base sm:text-lg font-extrabold tracking-tight">منسّق الورديات الذكي</h1>
+                            <span id="adaptive-theme-badge" class="text-[11px] px-2 py-0.5 rounded-full font-semibold bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                                وضع ليلي تلقائي
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">
+                            المناوب: <span class="font-bold text-teal-600 dark:text-teal-400" id="header-staff-name">Rayan Khan</span> • <span id="header-today-date"></span>
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-1.5 sm:gap-2">
+                    <button id="cloud-sync-btn" onclick="openCloudSyncModal()" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-teal-500/15 hover:bg-teal-500/25 text-teal-700 dark:text-teal-300 border border-teal-500/30 text-xs font-bold transition">
+                        <span id="cloud-sync-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+                        <span id="cloud-sync-label">مزامنة الأجهزة</span>
+                    </button>
+
+                    <button id="pwa-install-btn" onclick="triggerPWAInstall()" class="hidden items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow transition">
+                        <span>تثبيت PWA</span>
+                    </button>
+
+                    <button onclick="openWrapUpModal()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow transition">
+                        إغلاق الشفت
+                    </button>
+
+                    <button onclick="toggleThemeManual()" title="تبديل السمة يدوياً" class="p-2 rounded-xl bg-slate-100 dark:bg-night-800 hover:bg-slate-200 dark:hover:bg-night-700 text-slate-700 dark:text-slate-200 transition">
+                        <span id="theme-icon">☀️</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- شريط العدّاد الحي والوقت المتبقي للشفت -->
+            <div class="mt-2.5 pt-2 border-t border-slate-100 dark:border-night-800 grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+                <div class="md:col-span-8">
+                    <div class="flex items-center justify-between text-xs mb-1 gap-2 flex-wrap">
+                        <span class="font-bold flex items-center gap-1.5">
+                            <span id="hud-live-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-500 pulse-dot"></span>
+                            <span id="hud-shift-title">وردية ليلية (N) • 23:00 - 07:00</span>
+                            <select id="hud-active-shift-selector" onchange="changeActiveShiftCode(this.value, true)" class="text-[11px] bg-white dark:bg-night-900 border border-slate-300 dark:border-night-700 rounded-lg px-1.5 py-0.5 font-bold text-teal-600 dark:text-teal-400">
+                                <option value="AUTO">تلقائي (حسب الجدول والوقت)</option>
+                                <option value="D">D / M (صباحي)</option>
+                                <option value="E">E (مسائي)</option>
+                                <option value="N">N (ليلي)</option>
+                            </select>
+                        </span>
+                        <span class="font-mono font-bold text-teal-600 dark:text-teal-400" id="hud-time-remaining">متبقي 03س 40د</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-slate-200 dark:bg-night-800 rounded-full overflow-hidden">
+                        <div id="hud-progress-bar" class="h-full bg-gradient-to-l from-teal-500 to-emerald-400 rounded-full transition-all duration-500" style="width: 68%"></div>
+                    </div>
+                </div>
+
+                <!-- عدّاد المرضى الحي + معدل PPH -->
+                <div class="md:col-span-4 flex items-center justify-between md:justify-end gap-2 bg-slate-100 dark:bg-night-800/90 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-night-700">
+                    <div class="text-right">
+                        <div class="text-[11px] text-slate-500 dark:text-slate-400">مرضى الشفت</div>
+                        <div class="flex items-center gap-1.5">
+                            <span id="hud-patient-count" class="font-mono text-lg font-extrabold text-slate-900 dark:text-white">0</span>
+                            <span id="hud-pph-badge" class="font-mono text-[11px] px-2 py-0.5 rounded-full font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                                PPH 0.00
+                            </span>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button onclick="adjustPatientCount(-1)" class="w-9 h-9 rounded-xl bg-white dark:bg-night-900 border border-slate-300 dark:border-night-700 font-bold text-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 active:scale-95 transition">-</button>
+                        <button onclick="adjustPatientCount(1)" class="w-9 h-9 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold text-lg shadow active:scale-95 transition">+</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- شريط التنقل بين الوحدات -->
+        <nav class="max-w-7xl mx-auto px-2 sm:px-6 overflow-x-auto no-scrollbar border-t border-slate-100 dark:border-night-800">
+            <div class="flex items-center gap-1 py-1.5 min-w-max">
+                <button onclick="switchTab('today')" data-tab="today" class="nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 bg-teal-600 text-white">
+                    <span>اليوم والإحاطة</span>
+                </button>
+                <button onclick="switchTab('beds')" data-tab="beds" class="nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-night-800">
+                    <span>الأسرة (<span id="nav-beds-total">10</span>)</span>
+                    <span id="nav-active-beds-badge" class="px-1.5 py-0.2 rounded-full text-[11px] bg-teal-500/20 text-teal-600 dark:text-teal-300">0</span>
+                </button>
+                <button onclick="switchTab('procedures')" data-tab="procedures" class="nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-night-800">
+                    <span>سجل الإجراءات</span>
+                </button>
+                <button onclick="switchTab('parser')" data-tab="parser" class="nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-night-800">
+                    <span>استيراد الجدول</span>
+                </button>
+                <button onclick="switchTab('fatigue')" data-tab="fatigue" class="nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-night-800">
+                    <span>الإرهاق والتبديل (What-If)</span>
+                </button>
+                <button onclick="switchTab('archive')" data-tab="archive" class="nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-night-800">
+                    <span>الأرشيف والسنوية</span>
+                </button>
+                <button onclick="switchTab('architecture')" data-tab="architecture" class="nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-night-800">
+                    <span>هيكل البيانات</span>
+                </button>
+            </div>
+        </nav>
+    </header>
+
+    <!-- ==================== المحتوى الرئيسي للتطبيق ==================== -->
+    <main class="max-w-7xl mx-auto px-3 sm:px-6 pt-4 space-y-5">
+
+        <!-- 1. تبويب اليوم والإحاطة الذكية + الترطيب والوقود البدني + منسّق الأسرة -->
+        <section id="tab-today" class="tab-panel space-y-4">
+            <div class="bg-gradient-to-l from-teal-900/20 via-slate-900/5 to-indigo-900/20 dark:from-teal-950/50 dark:via-night-900 dark:to-indigo-950/40 rounded-2xl p-4 sm:p-5 border border-teal-500/30 shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div class="flex items-center gap-2">
+                        <span class="px-2.5 py-1 rounded-lg bg-teal-600 text-white text-xs font-bold">الإحاطة الذكية قبل الوردية</span>
+                        <span class="text-xs font-bold text-slate-600 dark:text-slate-300" id="briefing-shift-label">الوردية الليلية (N) • 23:00 - 07:00</span>
+                    </div>
+                    <div class="flex items-center gap-3 text-xs text-slate-600 dark:text-slate-300">
+                        <span>مكة المكرمة: 24°C صافي</span>
+                        <span>الطريق: سالك (14 دقيقة)</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-white/90 dark:bg-night-900/90 rounded-xl p-3.5 border border-slate-200 dark:border-night-800">
+                        <div class="flex items-center justify-between mb-2">
+                            <h3 class="text-xs font-extrabold text-teal-600 dark:text-teal-400">أهم 3 مهام وتذكيرات قبل الدخول</h3>
+                            <button onclick="openAddTaskModal()" class="text-[11px] font-bold text-teal-600 dark:text-teal-400 hover:underline">+ إضافة</button>
+                        </div>
+                        <ul id="pre-shift-checklist" class="space-y-2 text-xs"></ul>
+                    </div>
+
+                    <div class="bg-white/90 dark:bg-night-900/90 rounded-xl p-3.5 border border-slate-200 dark:border-night-800 flex flex-col justify-between">
+                        <div>
+                            <h3 class="text-xs font-extrabold text-amber-600 dark:text-amber-400 mb-1.5">أول التزام بعد الخروج (<span id="briefing-exit-time">07:00</span>)</h3>
+                            <p id="post-shift-commitment" class="text-sm font-bold text-slate-800 dark:text-slate-100">لا توجد التزامات مسجلة بعد الخروج حالياً</p>
+                            <p id="post-shift-subnote" class="text-xs text-slate-500 dark:text-slate-400 mt-1">أضف التزاماتك العائلية أو المنزلية في بطاقة منسّق الأسرة أدناه.</p>
+                        </div>
+                        <div class="mt-3 pt-2 border-t border-slate-100 dark:border-night-800 flex items-center justify-between">
+                            <span id="auto-cycle-status-badge" class="text-[11px] text-emerald-600 dark:text-emerald-400 font-bold">الحفظ والتصفير التلقائي للأسرة مفعّل (+30د بعد الشفت)</span>
+                            <button onclick="exportReport('weekly')" class="text-xs font-bold text-teal-600 dark:text-teal-400 hover:underline">تصدير ملخص الأسبوع</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- متتبع الترطيب والوقود البدني للشفت + منسّق الأسرة والمنزل -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <!-- 1. متتبع الترطيب والوقود البدني للشفت -->
+                <div class="bg-white dark:bg-night-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-night-800 shadow-sm">
+                    <div class="flex items-center justify-between mb-3">
+                        <h2 class="text-base font-extrabold flex items-center gap-2">
+                            <span>متتبع الترطيب والوقود البدني للشفت</span>
+                        </h2>
+                        <span id="fuel-shift-badge" class="text-xs px-2.5 py-1 rounded-lg bg-teal-500/15 text-teal-600 dark:text-teal-400 font-bold">الوردية الليلية (N)</span>
+                    </div>
+
+                    <div class="p-3.5 rounded-xl bg-teal-50/70 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-900/60 mb-3">
+                        <div class="flex items-center justify-between mb-2">
+                            <div>
+                                <div class="text-xs font-bold text-teal-800 dark:text-teal-300">هدف الترطيب خلال الوردية</div>
+                                <div class="text-[11px] text-slate-500 dark:text-slate-400" id="hydration-subtext">0 من 8 أكواب (0 مل / 2000 مل)</div>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <button onclick="adjustHydration(-1)" class="w-8 h-8 rounded-lg bg-white dark:bg-night-800 border border-slate-200 dark:border-night-700 font-bold text-sm hover:bg-slate-100">-</button>
+                                <button onclick="adjustHydration(1)" class="px-3 h-8 rounded-lg bg-teal-600 hover:bg-teal-500 text-white font-bold text-xs shadow">+ كوب ماء</button>
+                            </div>
+                        </div>
+                        <div class="w-full h-2.5 bg-slate-200 dark:bg-night-800 rounded-full overflow-hidden">
+                            <div id="hydration-progress-bar" class="h-full bg-gradient-to-l from-cyan-400 to-teal-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                        <div class="mt-2.5 pt-2 border-t border-teal-200/60 dark:border-teal-800/60 flex items-center justify-between text-[11px]">
+                            <span class="text-slate-600 dark:text-slate-300 font-semibold" id="caffeine-cutoff-text">حد الكافيين الآمن: قبل 03:00 ص</span>
+                            <button onclick="toggleSnackTaken()" id="snack-status-btn" class="px-2 py-0.5 rounded-md bg-slate-200 dark:bg-night-800 text-slate-700 dark:text-slate-300 font-bold">
+                                تسجيل وجبة الشفت
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="text-xs font-bold text-slate-500 dark:text-slate-400">تذكيرات ومهام سريعة للشفت</h3>
+                        <button onclick="openAddTaskModal()" class="text-xs font-bold text-teal-600 dark:text-teal-400 hover:underline">+ إضافة تذكير</button>
+                    </div>
+                    <div id="smart-tasks-list" class="space-y-2"></div>
+                </div>
+
+                <!-- 2. منسّق الأسرة والمنزل (قابل للإضافة والتعديل والحذف) -->
+                <div class="bg-white dark:bg-night-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-night-800 shadow-sm">
+                    <div class="flex items-center justify-between mb-3 gap-2 flex-wrap">
+                        <h2 class="text-base font-extrabold flex items-center gap-2">
+                            <span>منسّق الأسرة والمنزل</span>
+                        </h2>
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="openFamilyEventModal()" class="text-xs px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold shadow-sm transition">
+                                + إضافة التزام
+                            </button>
+                            <button onclick="copyFamilySummary()" class="text-xs px-3 py-1.5 rounded-xl bg-teal-600/15 text-teal-700 dark:text-teal-300 font-bold hover:bg-teal-600/25 transition">
+                                نسخ للأسرة
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="family-conflict-banner"></div>
+                    <div id="family-schedule-list" class="space-y-2.5"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. تبويب ملاحظات الأسرة التفاعلية (10 بطاقات ثابتة قابلة لتعديل الاسم + الإضافة والحذف) -->
+        <section id="tab-beds" class="tab-panel hidden space-y-4">
+            <div class="bg-white dark:bg-night-900 rounded-2xl p-4 border border-slate-200 dark:border-night-800 shadow-sm flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div id="pace-indicator-box" class="px-3.5 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300">
+                        <div class="text-[11px] font-bold">كثافة اللحظة (آخر ساعة)</div>
+                        <div class="text-sm font-extrabold" id="pace-indicator-text">وتيرة هادئة (0 تغيّرات/ساعة)</div>
+                    </div>
+                    <div class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">
+                        بدون بيانات تعريفية للمرضى • الحفظ والتصفير التلقائي بعد الشفت بنصف ساعة
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="addNewBedTile()" class="px-3 py-2 rounded-xl text-xs font-bold bg-teal-600/15 text-teal-700 dark:text-teal-300 border border-teal-500/30 hover:bg-teal-600/25 transition">
+                        + إضافة سرير
+                    </button>
+                    <button id="swap-mode-btn" onclick="toggleBedSwapMode()" class="px-3 py-2 rounded-xl text-xs font-bold bg-indigo-600/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30 hover:bg-indigo-600/25 transition">
+                        نقل/تبديل سرير
+                    </button>
+                    <button onclick="togglePrivacyBlur()" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-night-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-night-700 transition">
+                        تمويه الخصوصية
+                    </button>
+                    <button onclick="openHandoverModal()" class="px-3 py-2 rounded-xl text-xs font-bold bg-teal-600 text-white hover:bg-teal-500 shadow transition">
+                        ملخص التسليم
+                    </button>
+                    <button onclick="confirmEndOfShiftReset()" class="px-3 py-2 rounded-xl text-xs font-bold bg-rose-600 text-white hover:bg-rose-500 shadow transition">
+                        تفريغ الكل (نهاية الشفت)
+                    </button>
+                </div>
+            </div>
+
+            <div id="swap-banner" class="hidden bg-indigo-600 text-white px-4 py-2.5 rounded-xl text-xs font-bold flex items-center justify-between">
+                <span id="swap-banner-text">اختر السرير الأول لنقل أو تبديل ملاحظته مع سرير آخر...</span>
+                <button onclick="toggleBedSwapMode()" class="underline">إلغاء</button>
+            </div>
+
+            <div id="undo-bed-banner" class="hidden bg-slate-800 text-white px-4 py-2.5 rounded-xl text-xs font-bold flex items-center justify-between">
+                <span id="undo-bed-text">تم تفريغ السرير وإضافة (+1) لعدّاد مرضى الشفت.</span>
+                <button onclick="undoLastBedClear()" class="px-3 py-1 rounded-lg bg-amber-500 text-slate-950 font-extrabold">تراجع (Undo)</button>
+            </div>
+
+            <div id="beds-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3"></div>
+        </section>
+
+        <!-- 3. تبويب سجل الإجراءات السريع (One-Tap Procedure Quick Pills) -->
+        <section id="tab-procedures" class="tab-panel hidden space-y-4">
+            <div class="bg-white dark:bg-night-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-night-800 shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <div>
+                        <h2 class="text-base font-extrabold">سجل الإجراءات السريع (بلمسة واحدة)</h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">يتم حفظ التاريخ والوقت ونوع الشفت تلقائياً دون أي بيانات تعريفية للمرضى.</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="openAddCustomProcedureModal()" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-night-800 border border-slate-200 dark:border-night-700 text-xs font-bold hover:border-teal-500 transition">
+                            + إجراء مخصص
+                        </button>
+                        <div class="px-3 py-1.5 rounded-xl bg-teal-500/15 text-teal-700 dark:text-teal-300 text-xs font-extrabold">
+                            إجمالي إجراءات الشفت: <span id="shift-proc-total">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="procedure-pills-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5"></div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div class="bg-white dark:bg-night-900 rounded-2xl p-4 border border-slate-200 dark:border-night-800">
+                    <h3 class="text-sm font-extrabold mb-3">سجل إجراءات الوردية الحالية</h3>
+                    <div id="shift-procedures-log" class="space-y-2 max-h-72 overflow-y-auto"></div>
+                </div>
+
+                <div class="bg-white dark:bg-night-900 rounded-2xl p-4 border border-slate-200 dark:border-night-800">
+                    <h3 class="text-sm font-extrabold mb-3">الحصيلة التراكمية للإجراءات</h3>
+                    <div id="annual-procedures-summary" class="space-y-2.5"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. تبويب محرك استيراد الجداول الذكي -->
+        <section id="tab-parser" class="tab-panel hidden space-y-4">
+            <div class="bg-white dark:bg-night-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-night-800 shadow-sm space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-base font-extrabold">محرك استيراد الجداول الذكي</h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">يستخرج تلقائياً صف أو عمود المناوبات الخاص بالاسم المستهدف فقط، وربط أوقات الورديات والتاريخ الميلادي وتحديث الأرشيف بدقة.</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <label class="text-xs font-bold">الاسم المستهدف:</label>
+                        <input id="target-name-input" type="text" value="Rayan Khan" onchange="updateTargetName(this.value)" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-night-800 border border-slate-300 dark:border-night-700 text-xs font-bold w-40">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <label class="cursor-pointer flex flex-col items-center justify-center p-4 rounded-2xl border-2 border-dashed border-teal-500/50 bg-teal-500/5 hover:bg-teal-500/10 transition text-center">
+                        <span class="text-sm font-extrabold text-teal-700 dark:text-teal-300">رفع ملف Excel / CSV</span>
+                        <span class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">يدعم .xlsx, .xls, .csv مباشرة</span>
+                        <input type="file" accept=".xlsx,.xls,.csv,.txt" onchange="handleScheduleFileUpload(event)" class="hidden">
+                    </label>
+
+                    <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-night-800 border border-slate-200 dark:border-night-700 flex flex-col justify-between">
+                        <label class="text-xs font-bold mb-1">رابط Google Sheets أو Excel CSV</label>
+                        <input id="sheet-link-input" type="url" placeholder="https://docs.google.com/spreadsheets/d/..." class="px-3 py-1.5 rounded-xl bg-white dark:bg-night-900 border border-slate-300 dark:border-night-700 text-xs mb-2">
+                        <button onclick="parseSheetLink()" class="w-full py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition">جلب وتحليل الرابط الفعلي</button>
+                    </div>
+
+                    <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-night-800 border border-slate-200 dark:border-night-700 flex flex-col justify-between">
+                        <label class="text-xs font-bold mb-1">لصق نص الجدول مباشرة</label>
+                        <textarea id="raw-schedule-text" rows="2" placeholder="Rayan Khan | E | E | N | OFF | M | D" class="px-3 py-1.5 rounded-xl bg-white dark:bg-night-900 border border-slate-300 dark:border-night-700 text-xs mb-2"></textarea>
+                        <button onclick="parseRawScheduleText()" class="w-full py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold transition">استخراج مناوبات الاسم المستهدف</button>
+                    </div>
+                </div>
+
+                <div id="parser-diagnostics-box" class="hidden p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span id="parser-diag-msg" class="font-bold text-amber-800 dark:text-amber-300"></span>
+                        <button onclick="document.getElementById('parser-diagnostics-box').classList.add('hidden')" class="text-slate-400 hover:text-slate-200">✕</button>
+                    </div>
+                    <div id="parser-detected-names" class="flex flex-wrap gap-1.5"></div>
+                </div>
+
+                <div class="pt-3 border-t border-slate-100 dark:border-night-800 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-1.5 text-xs" id="shift-dictionary-badges"></div>
+                    <div class="flex items-center gap-1.5">
+                        <input id="custom-code-key" type="text" placeholder="رمز (مثل US)" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-night-800 border border-slate-300 dark:border-night-700 text-xs w-28">
+                        <select id="custom-code-type" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-night-800 border border-slate-300 dark:border-night-700 text-xs">
+                            <option value="D">صباحي (Day)</option>
+                            <option value="E">مسائي (Evening)</option>
+                            <option value="N">ليلي (Night)</option>
+                            <option value="OFF">أوف/راحة (OFF)</option>
+                        </select>
+                        <button onclick="addCustomShiftCode()" class="px-3 py-1 rounded-lg bg-teal-600 text-white text-xs font-bold">إضافة رمز</button>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <h3 class="text-xs font-extrabold">الجدول المستخرج لـ (<span id="parsed-owner-label">Rayan Khan</span>) — <span id="parsed-period-badge" class="text-teal-600 dark:text-teal-400">31 يوماً</span> (اضغط على أي يوم للتعديل):</h3>
+                        <button onclick="resetScheduleToEmpty31()" class="text-xs text-rose-500 font-bold hover:underline">تصفير الجدول (31 يوم)</button>
+                    </div>
+                    <div id="parsed-schedule-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. تبويب محلل الإرهاق ومحاكي التبديل (What-If Swap Simulator) -->
+        <section id="tab-fatigue" class="tab-panel hidden space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-3" id="fatigue-kpi-cards"></div>
+
+            <div class="bg-white dark:bg-night-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-night-800 shadow-sm space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-base font-extrabold">محاكي تأثير التبديل قبل اعتماده (What-If Swap Simulator)</h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">قارن مؤشر الإرهاق وفترات الراحة والمواعيد العائلية قبل وبعد التبديل، وولّد رسالة جاهزة للزميل.</p>
+                    </div>
+                    <span id="swap-verdict-badge" class="px-3 py-1 rounded-xl text-xs font-extrabold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+                        التبديل المقترح يقلل الإرهاق بنسبة 24%
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 dark:bg-night-800 p-3.5 rounded-2xl">
+                    <div>
+                        <label class="text-xs font-bold block mb-1">اختر يوم ورديتك الحالية:</label>
+                        <select id="swap-from-day" onchange="runSwapSimulation()" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-night-900 border border-slate-300 dark:border-night-700 text-xs font-bold"></select>
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold block mb-1">اختر يوم التبديل البديل (يوم راحة):</label>
+                        <select id="swap-to-day" onchange="runSwapSimulation()" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-night-900 border border-slate-300 dark:border-night-700 text-xs font-bold"></select>
+                    </div>
+                    <div class="flex items-end">
+                        <button onclick="applySimulatedSwap()" class="w-full py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-extrabold shadow transition">
+                            اعتماد التبديل في الجدول
+                        </button>
+                    </div>
+                </div>
+
+                <div id="swap-comparison-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+
+                <div class="p-3.5 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-900">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-xs font-extrabold text-indigo-700 dark:text-indigo-300">رسالة طلب التبديل الجاهزة للزميل:</span>
+                        <button onclick="copySwapMessage()" class="px-3 py-1 rounded-lg bg-indigo-600 text-white text-xs font-bold">نسخ الرسالة</button>
+                    </div>
+                    <p id="swap-generated-message" class="text-xs leading-relaxed text-slate-700 dark:text-slate-200"></p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 6. تبويب الأرشيف الشهري والإجماليات السنوية -->
+        <section id="tab-archive" class="tab-panel hidden space-y-4">
+            <div id="eom-reminder-banner" class="bg-amber-500/15 border border-amber-500/40 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2">
+                <div class="text-xs font-bold text-amber-800 dark:text-amber-300">
+                    متزامن مع تاريخ اليوم (<span id="archive-sync-date-label"></span>): يُحتسب الأرشيف بدقة من الملفات المرفوعة دون تكرار أو أرقام تقديرية.
+                </div>
+                <button onclick="archiveCurrentMonth()" class="px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-extrabold">حفظ وإقفال الشهر الحالي</button>
+            </div>
+
+            <div id="annual-kpi-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+
+            <!-- رسم بياني تفاعلي باللمس من يناير إلى ديسمبر -->
+            <div class="bg-white dark:bg-night-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-night-800 shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div>
+                        <h2 class="text-base font-extrabold">الحصاد السنوي التفاعلي (يناير – ديسمبر)</h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">مرّر إصبعك أو المؤشر فوق الأعمدة لاستعراض الساعات والمرضى ومعدل PPH لحظياً.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <button onclick="exportFullEventsSummary('html')" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold shadow-sm transition">تصدير ملخص الأحداث الشامل</button>
+                        <button onclick="exportReport('csv')" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-night-800 text-xs font-bold hover:bg-teal-600 hover:text-white transition">CSV</button>
+                        <button onclick="exportReport('json')" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-night-800 text-xs font-bold hover:bg-teal-600 hover:text-white transition">JSON</button>
+                        <button onclick="window.print()" class="px-2.5 py-1.5 rounded-xl bg-teal-600 text-white text-xs font-bold">تقرير PDF</button>
+                    </div>
+                </div>
+
+                <div id="scrub-tooltip" class="mb-3 p-3 rounded-xl bg-slate-50 dark:bg-night-800 border border-slate-200 dark:border-night-700 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span class="font-extrabold text-teal-600 dark:text-teal-400" id="scrub-month-name">اختر أو مرّر على أي شهر</span>
+                    <span id="scrub-month-details" class="font-mono">0 شفت • 0 ساعة • 0 مريض • PPH 0.00</span>
+                </div>
+
+                <div id="annual-touch-chart" class="grid grid-cols-12 gap-1.5 sm:gap-2 items-end h-44 pt-4 px-1 select-none touch-none"></div>
+            </div>
+
+            <!-- مستكشف المقارنة التفاعلي للأشهر + حاسبة ساعات الشفت المرنة -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                <div class="lg:col-span-2 bg-white dark:bg-night-900 rounded-2xl p-4 border border-slate-200 dark:border-night-800">
+                    <h3 class="text-sm font-extrabold mb-3">مستكشف المقارنة التفاعلي بين الأشهر</h3>
+                    <div class="grid grid-cols-2 gap-3 mb-3">
+                        <select id="compare-month-a" onchange="renderMonthComparison()" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-night-800 text-xs font-bold"></select>
+                        <select id="compare-month-b" onchange="renderMonthComparison()" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-night-800 text-xs font-bold"></select>
+                    </div>
+                    <div id="month-comparison-result" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs"></div>
+                </div>
+
+                <div class="bg-white dark:bg-night-900 rounded-2xl p-4 border border-slate-200 dark:border-night-800">
+                    <h3 class="text-sm font-extrabold mb-2">حاسبة ساعات الشفت المرنة (Duty Time)</h3>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mb-3">تُحدّث تلقائياً من ملف الروتا المرفوع أو يدوياً:</p>
+                    <div class="space-y-2 text-xs">
+                        <div class="flex items-center justify-between">
+                            <span>الصباحي (D / M) <span id="duty-range-D" class="text-[10px] text-slate-400 font-mono">07:00-15:00</span>:</span>
+                            <input id="hours-D" type="number" value="8" min="4" max="24" onchange="updateShiftHoursRule('D', this.value)" class="w-16 px-2 py-1 rounded-lg bg-slate-100 dark:bg-night-800 font-mono font-bold text-center">
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span>المسائي (E) <span id="duty-range-E" class="text-[10px] text-slate-400 font-mono">15:00-23:00</span>:</span>
+                            <input id="hours-E" type="number" value="8" min="4" max="24" onchange="updateShiftHoursRule('E', this.value)" class="w-16 px-2 py-1 rounded-lg bg-slate-100 dark:bg-night-800 font-mono font-bold text-center">
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span>الليلي (N) <span id="duty-range-N" class="text-[10px] text-slate-400 font-mono">23:00-07:00</span>:</span>
+                            <input id="hours-N" type="number" value="8" min="4" max="24" onchange="updateShiftHoursRule('N', this.value)" class="w-16 px-2 py-1 rounded-lg bg-slate-100 dark:bg-night-800 font-mono font-bold text-center">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 7. تبويب هيكل البيانات والنظام -->
+        <section id="tab-architecture" class="tab-panel hidden space-y-4">
+            <div class="bg-white dark:bg-night-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-night-800 space-y-4">
+                <div>
+                    <h2 class="text-base font-extrabold">المعمارية وهيكل البيانات الموحد (Data Schema & System Blueprint)</h2>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">يعمل النظام بنمط Offline-First مع دعم التثبيت كـ PWA وربط أوقات الورديات تلقائياً بملف الروتا.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                    <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-night-800 border border-slate-200 dark:border-night-700">
+                        <div class="font-extrabold text-teal-600 dark:text-teal-400 mb-1">1. طبقة الإدخال والتحليل</div>
+                        <p class="text-slate-600 dark:text-slate-300">استخراج صف أو عمود Rayan Khan فقط من Excel/CSV مع ربط جدول Duty Time وقاموس الرموز المرن.</p>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-night-800 border border-slate-200 dark:border-night-700">
+                        <div class="font-extrabold text-indigo-600 dark:text-indigo-400 mb-1">2. طبقة التشغيل السريري</div>
+                        <p class="text-slate-600 dark:text-slate-300">10 بطاقات أسرة ثابتة قابلة لتعديل الأسماء + الإضافة والحذف، مع الحفظ والتصفير التلقائي بعد نهاية الشفت بنصف ساعة.</p>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-night-800 border border-slate-200 dark:border-night-700">
+                        <div class="font-extrabold text-emerald-600 dark:text-emerald-400 mb-1">3. طبقة التحليلات والأرشيف</div>
+                        <p class="text-slate-600 dark:text-slate-300">حساب PPH لحظياً، محاكاة What-If للتبديل، وأرشفة شهرية وسنوية متزامنة مع تاريخ اليوم وقابلة للتصدير.</p>
+                    </div>
+                </div>
+
+                <div>
+                    <h3 class="text-xs font-extrabold mb-2">نموذج البيانات الأساسي (JSON Schema):</h3>
+                    <pre dir="ltr" class="text-[11px] font-mono bg-night-950 text-emerald-300 p-4 rounded-xl overflow-x-auto leading-relaxed">{
+  "staffName": "Rayan Khan",
+  "dutyTimes": {
+    "D": { "start": "07:00", "end": "15:00", "hours": 8 },
+    "E": { "start": "15:00", "end": "23:00", "hours": 8 },
+    "N": { "start": "23:00", "end": "07:00", "hours": 8 }
+  },
+  "beds": [
+    { "id": 1, "name": "Bed 01", "isFixed": true, "note": "", "tag": "", "alert": "" }
+  ],
+  "autoArchiveAfterShiftMinutes": 30,
+  "familyEvents": [
+    { "id": 1, "title": "", "time": "", "shiftConflict": false }
+  ],
+  "monthlyArchive": [
+    { "key": "Nov", "name": "نوفمبر", "shifts": 0, "D": 0, "E": 0, "N": 0, "patients": 0 },
+    { "key": "Dec", "name": "ديسمبر", "shifts": 0, "D": 0, "E": 0, "N": 0, "patients": 0 }
+  ]
+}</pre>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ==================== نافذة منبثقة تفاعلية عامة (Modal) ==================== -->
+    <div id="app-modal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-3">
+        <div class="bg-white dark:bg-night-900 border border-slate-200 dark:border-night-700 rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 dark:border-night-800 pb-2.5">
+                <h3 id="modal-title" class="text-base font-extrabold">عنوان النافذة</h3>
+                <button onclick="closeModal()" class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-night-800 text-slate-500 font-bold">✕</button>
+            </div>
+            <div id="modal-body" class="space-y-3 text-xs"></div>
+        </div>
+    </div>
+
+    <!-- ==================== إشعار عائم سريع (Toast) ==================== -->
+    <div id="toast-container" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 space-y-2 pointer-events-none"></div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- CLOUD SYNC ENGINE (MULTI-DEVICE REAL-TIME SYNC) ---
+        let cloudDb = null;
+        let cloudUser = null;
+        let cloudUnsubscribe = null;
+        let isApplyingRemoteUpdate = false;
+        let syncPushTimeout = null;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'smart-shift-orchestrator-default';
+
+        function getOrCreateSyncRoomCode() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const urlCode = urlParams.get('sync');
+            if (urlCode && urlCode.trim().length >= 4) {
+                const clean = urlCode.trim().toUpperCase();
+                window._activeSyncCode = clean;
+                return clean;
+            }
+            if (!window._activeSyncCode) {
+                window._activeSyncCode = 'RAYAN-' + Math.random().toString(36).substring(2, 6).toUpperCase();
+            }
+            return window._activeSyncCode;
+        }
+
+        function updateCloudSyncIndicator(status, labelText) {
+            const dot = document.getElementById('cloud-sync-dot');
+            const lbl = document.getElementById('cloud-sync-label');
+            if (!dot || !lbl) return;
+            if (status === 'connected') {
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-400 pulse-dot';
+                lbl.textContent = labelText || `متزامن (${getOrCreateSyncRoomCode()})`;
+            } else if (status === 'syncing') {
+                dot.className = 'w-2 h-2 rounded-full bg-sky-400 animate-ping';
+                lbl.textContent = 'جاري المزامنة...';
+            } else {
+                dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+                lbl.textContent = labelText || 'مزامنة الأجهزة';
+            }
+        }
+
+        async function initCloudSync() {
+            try {
+                if (typeof __firebase_config === 'undefined') {
+                    updateCloudSyncIndicator('offline', 'مزامنة الأجهزة');
+                    return;
+                }
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const app = initializeApp(firebaseConfig);
+                const auth = getAuth(app);
+                cloudDb = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                    cloudUser = cred.user;
+                } else {
+                    const cred = await signInAnonymously(auth);
+                    cloudUser = cred.user;
+                }
+
+                if (cloudUser) {
+                    subscribeToCloudRoom(getOrCreateSyncRoomCode());
+                }
+            } catch (err) {
+                updateCloudSyncIndicator('offline', 'مزامنة الأجهزة');
+            }
+        }
+
+        function subscribeToCloudRoom(roomCode) {
+            if (!cloudDb || !cloudUser) return;
+            if (cloudUnsubscribe) cloudUnsubscribe();
+
+            const cleanCode = String(roomCode).trim().toUpperCase();
+            window._activeSyncCode = cleanCode;
+            updateCloudSyncIndicator('syncing');
+
+            const docRef = doc(cloudDb, 'artifacts', appId, 'public', 'data', 'shared_shift_spaces', cleanCode);
+
+            cloudUnsubscribe = onSnapshot(docRef, (snap) => {
+                updateCloudSyncIndicator('connected', `متزامن (${cleanCode})`);
+                if (snap.exists()) {
+                    const data = snap.data();
+                    if (data && data.payloadJson && data.senderSessionId !== window._sessionDeviceId) {
+                        try {
+                            isApplyingRemoteUpdate = true;
+                            const remoteState = JSON.parse(data.payloadJson);
+                            window.appState = { ...window.appState, ...remoteState };
+                            if (typeof window.refreshAllUIFromState === 'function') {
+                                window.refreshAllUIFromState();
+                            }
+                        } catch (e) {
+                        } finally {
+                            isApplyingRemoteUpdate = false;
+                        }
+                    }
+                } else {
+                    pushStateToCloud(true);
+                }
+            }, (error) => {
+                updateCloudSyncIndicator('offline', 'تعذّر الاتصال');
+            });
+        }
+
+        function pushStateToCloud(immediate = false) {
+            if (!cloudDb || !cloudUser || isApplyingRemoteUpdate) return;
+            const cleanCode = getOrCreateSyncRoomCode();
+            const docRef = doc(cloudDb, 'artifacts', appId, 'public', 'data', 'shared_shift_spaces', cleanCode);
+
+            const executePush = async () => {
+                try {
+                    updateCloudSyncIndicator('syncing');
+                    await setDoc(docRef, {
+                        payloadJson: JSON.stringify(window.appState),
+                        updatedAt: Date.now(),
+                        senderSessionId: window._sessionDeviceId
+                    }, { merge: true });
+                    updateCloudSyncIndicator('connected', `متزامن (${cleanCode})`);
+                } catch (e) {
+                    updateCloudSyncIndicator('offline', 'مزامنة الأجهزة');
+                }
+            };
+
+            if (immediate) {
+                executePush();
+            } else {
+                clearTimeout(syncPushTimeout);
+                syncPushTimeout = setTimeout(executePush, 400);
+            }
+        }
+
+        window._sessionDeviceId = 'DEV-' + Math.random().toString(36).substring(2, 10);
+        window.pushStateToCloud = pushStateToCloud;
+        window.subscribeToCloudRoom = subscribeToCloudRoom;
+        window.getOrCreateSyncRoomCode = getOrCreateSyncRoomCode;
+
+        window.openCloudSyncModal = function() {
+            const currentCode = getOrCreateSyncRoomCode();
+            const shareUrl = `${window.location.origin}${window.location.pathname}?sync=${encodeURIComponent(currentCode)}`;
+            window.openModal('ربط ومزامنة البيانات بين جهازين', `
+                <div class="space-y-3">
+                    <p class="text-slate-600 dark:text-slate-300 leading-relaxed">
+                        لمزامنة بياناتك لحظياً بين الجوال والآيباد أو الكمبيوتر، استخدم نفس <strong>رمز الربط السحابي</strong> في كلا الجهازين:
+                    </p>
+                    <div class="p-3.5 rounded-xl bg-teal-500/10 border border-teal-500/30 text-center">
+                        <div class="text-[11px] text-slate-500 dark:text-slate-400 mb-1">رمز الربط الحالي لهذا الجهاز</div>
+                        <div class="font-mono text-xl font-extrabold text-teal-600 dark:text-teal-400 tracking-wider select-all">${currentCode}</div>
+                        <button onclick="window.copyToClipboard('${currentCode}'); window.showToast('تم نسخ رمز الربط السحابي', 'success')" class="mt-2 px-3 py-1 rounded-lg bg-teal-600 text-white text-xs font-bold">
+                            نسخ الرمز
+                        </button>
+                    </div>
+                    <div class="pt-2 border-t border-slate-100 dark:border-night-800">
+                        <label class="font-bold block mb-1">أو أدخل رمز الجهاز الآخر للانضمام إليه:</label>
+                        <div class="flex gap-2">
+                            <input id="join-sync-code-input" type="text" placeholder="مثال: RAYAN-8X2K" class="flex-1 px-3 py-2 rounded-xl bg-slate-100 dark:bg-night-800 border border-slate-300 dark:border-night-700 font-mono uppercase font-bold">
+                            <button onclick="window.joinExistingSyncRoom()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white font-extrabold">ربط الآن</button>
+                        </div>
+                    </div>
+                    <div class="pt-2 border-t border-slate-100 dark:border-night-800">
+                        <button onclick="window.copyToClipboard('${shareUrl}'); window.showToast('تم نسخ رابط الفتح المباشر للجهاز الثاني', 'success')" class="w-full py-2 rounded-xl bg-slate-100 dark:bg-night-800 hover:bg-slate-200 dark:hover:bg-night-700 font-bold text-xs">
+                            نسخ رابط مباشر يفتح بنفس البيانات على الجهاز الثاني
+                        </button>
+                    </div>
+                </div>
+            `);
+        };
+
+        window.joinExistingSyncRoom = function() {
+            const input = document.getElementById('join-sync-code-input');
+            if (!input || !input.value.trim()) return;
+            const code = input.value.trim().toUpperCase();
+            subscribeToCloudRoom(code);
+            window.closeModal();
+            window.showToast(`تم الربط برمز المزامنة (${code}) وجلب البيانات`, 'success');
+        };
+
+        initCloudSync();
+    </script>
+
+    <script>
+        // --- 1. EMBEDDED PWA (MANIFEST + SERVICE WORKER) ---
+        let deferredInstallPrompt = null;
+
+        function initEmbeddedPWA() {
+            const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#0d9488"/><path d="M36 96h28l14-36 22 72 18-48 12 12h26" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+            const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcon);
+
+            const manifestObj = {
+                name: 'منسّق الورديات الذكي | Smart Shift Orchestrator',
+                short_name: 'منسّق الورديات',
+                description: 'نظام إدارة الورديات والطوارئ والتعافي والأرشفة السنوية',
+                start_url: window.location.href,
+                display: 'standalone',
+                background_color: '#090d16',
+                theme_color: '#0d9488',
+                dir: 'rtl',
+                lang: 'ar',
+                icons: [
+                    { src: iconUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+                    { src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+                ]
+            };
+
+            const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+            const manifestLink = document.createElement('link');
+            manifestLink.rel = 'manifest';
+            manifestLink.href = URL.createObjectURL(manifestBlob);
+            document.head.appendChild(manifestLink);
+
+            if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.protocol === 'http:')) {
+                const swCode = `
+                    const CACHE_NAME = 'smart-shift-orchestrator-v7';
+                    self.addEventListener('install', (e) => {
+                        self.skipWaiting();
+                    });
+                    self.addEventListener('activate', (e) => {
+                        e.waitUntil(clients.claim());
+                    });
+                    self.addEventListener('fetch', (e) => {
+                        if (e.request.method !== 'GET') return;
+                        e.respondWith(
+                            fetch(e.request).then((res) => {
+                                const copy = res.clone();
+                                caches.open(CACHE_NAME).then((cache) => cache.put(e.request, copy)).catch(() => {});
+                                return res;
+                            }).catch(() => caches.match(e.request))
+                        );
+                    });
+                `;
+                try {
+                    const swBlob = new Blob([swCode], { type: 'application/javascript' });
+                    navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+                } catch (err) {}
+            }
+
+            window.addEventListener('beforeinstallprompt', (e) => {
+                e.preventDefault();
+                deferredInstallPrompt = e;
+                const btn = document.getElementById('pwa-install-btn');
+                if (btn) {
+                    btn.classList.remove('hidden');
+                    btn.classList.add('flex');
+                }
+            });
+        }
+
+        async function triggerPWAInstall() {
+            if (!deferredInstallPrompt) return;
+            deferredInstallPrompt.prompt();
+            const { outcome } = await deferredInstallPrompt.userChoice;
+            if (outcome === 'accepted') {
+                showToast('تم تثبيت التطبيق على جهازك بنجاح', 'success');
+                document.getElementById('pwa-install-btn').classList.add('hidden');
+            }
+            deferredInstallPrompt = null;
+        }
+
+        // --- 2. GREGORIAN DATE FORMATTER HELPER ---
+        const GREGORIAN_MONTHS_AR = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+        const GREGORIAN_MONTH_KEYS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+        function formatGregorianFullDate(dateObj = new Date()) {
+            const weekdaysAr = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+            const wd = weekdaysAr[dateObj.getDay()];
+            const d = dateObj.getDate();
+            const m = GREGORIAN_MONTHS_AR[dateObj.getMonth()];
+            const y = dateObj.getFullYear();
+            return `${wd}، ${d} ${m} ${y}`;
+        }
+
+        function formatGregorianShortDate(dateObj = new Date()) {
+            const d = dateObj.getDate();
+            const m = GREGORIAN_MONTHS_AR[dateObj.getMonth()];
+            const y = dateObj.getFullYear();
+            return `${d} ${m} ${y}`;
+        }
+
+        function resolveMonthFromGregorian(dayNum, baseMonthIdx, year, periodHint = '', isBeforeRollover = false) {
+            let mIdx = baseMonthIdx;
+            const hintUpper = String(periodHint || '').toUpperCase();
+            if (hintUpper.includes('NOV') && hintUpper.includes('DEC')) {
+                mIdx = isBeforeRollover ? 10 : 11;
+            } else {
+                const monthMap = { JAN: 0, FEB: 1, MAR: 2, APR: 3, MAY: 4, JUN: 5, JUL: 6, AUG: 7, SEP: 8, OCT: 9, NOV: 10, DEC: 11 };
+                for (const [abbr, idx] of Object.entries(monthMap)) {
+                    if (hintUpper.includes(abbr)) {
+                        mIdx = idx;
+                        break;
+                    }
+                }
+            }
+            const safeYear = year || new Date().getFullYear();
+            const dObj = new Date(safeYear, mIdx, Math.min(dayNum, new Date(safeYear, mIdx + 1, 0).getDate()));
+            const weekdaysAr = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+            return {
+                monthIndex: mIdx,
+                monthKey: GREGORIAN_MONTH_KEYS[mIdx],
+                label: `${dayNum} ${GREGORIAN_MONTHS_AR[mIdx]}`,
+                weekdayAr: weekdaysAr[dObj.getDay()]
+            };
+        }
+
+        // --- 3. WELCOME SPLASH SCREEN (10 SECONDS + OFF DAY + NEXT SHIFT BOX) ---
+        let splashInterval = null;
+        const SPLASH_DURATION_MS = 10000;
+        let splashRemainingMs = SPLASH_DURATION_MS;
+        let splashPaused = false;
+
+        function getTodayAndNextShiftInfo() {
+            const now = new Date();
+            const todayDay = now.getDate();
+            const todayMonth = now.getMonth();
+            const todayFormatted = formatGregorianFullDate(now);
+
+            let todayIdx = appState.parsedSchedule.findIndex(d => d.day === todayDay && d.monthIndex === todayMonth);
+            if (todayIdx === -1) {
+                todayIdx = appState.parsedSchedule.findIndex(d => d.day === todayDay);
+            }
+
+            const todayEntry = todayIdx !== -1 ? appState.parsedSchedule[todayIdx] : null;
+            const todayCode = todayEntry ? todayEntry.normalized : 'OFF';
+            const isOffToday = !todayEntry || todayCode === 'OFF' || todayCode === 'UNKNOWN';
+
+            let nextShiftEntry = null;
+            if (todayIdx !== -1) {
+                for (let i = todayIdx + 1; i < appState.parsedSchedule.length; i++) {
+                    if (['D', 'E', 'N'].includes(appState.parsedSchedule[i].normalized)) {
+                        nextShiftEntry = appState.parsedSchedule[i];
+                        break;
+                    }
+                }
+            } else {
+                nextShiftEntry = appState.parsedSchedule.find(d => ['D', 'E', 'N'].includes(d.normalized)) || null;
+            }
+
+            return {
+                todayFormatted,
+                todayEntry,
+                todayCode,
+                isOffToday,
+                nextShiftEntry
+            };
+        }
+
+        function initWelcomeSplash() {
+            const splash = document.getElementById('welcome-splash');
+            if (!splash) return;
+
+            const hour = new Date().getHours();
+            let greeting = `مرحباً د. ${appState.staffName}`;
+            if (hour >= 5 && hour < 12) greeting = `صباح الخير د. ${appState.staffName}`;
+            else if (hour >= 12 && hour < 18) greeting = `طاب يومك د. ${appState.staffName}`;
+            else greeting = `قوّاك الله د. ${appState.staffName}`;
+
+            const { todayFormatted, todayCode, isOffToday, nextShiftEntry } = getTodayAndNextShiftInfo();
+            const activeBeds = appState.beds.filter(b => (b.note && b.note.trim()) || (b.tag && b.tag.trim())).length;
+
+            document.getElementById('splash-greeting').textContent = greeting;
+            document.getElementById('splash-date-line').textContent = todayFormatted;
+
+            const statusCaption = document.getElementById('splash-status-caption');
+            const badgeEl = document.getElementById('splash-shift-badge');
+            const titleEl = document.getElementById('splash-shift-title');
+
+            if (isOffToday) {
+                statusCaption.textContent = 'حالة اليوم من الجدول';
+                badgeEl.textContent = 'OFF • راحة';
+                badgeEl.className = 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+                titleEl.textContent = `أوف داي (OFF) • ${todayFormatted}`;
+            } else {
+                const dt = appState.dutyTimes[todayCode] || appState.dutyTimes['N'];
+                const { isOnShiftNow } = getActiveDutyTiming();
+                statusCaption.textContent = isOnShiftNow ? 'مناوبتك الحالية الآن' : 'مناوبتك المجدولة لليوم';
+                badgeEl.textContent = `${todayCode} • ${isOnShiftNow ? 'نشط الآن' : 'مجدول اليوم'}`;
+                badgeEl.className = 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-lg bg-indigo-500/20 text-indigo-300 border border-indigo-500/30';
+                titleEl.textContent = `${dt.label} • ${dt.start} - ${dt.end}`;
+            }
+
+            document.getElementById('splash-beds-summary').textContent = `الأسرة النشطة: ${activeBeds} / ${appState.beds.length}`;
+            document.getElementById('splash-patients-summary').textContent = `مرضى الشفت: ${appState.activeShift.patientsCount}`;
+
+            const nextDateEl = document.getElementById('splash-next-shift-date');
+            const nextDetailEl = document.getElementById('splash-next-shift-detail');
+            if (nextShiftEntry) {
+                const nextDt = appState.dutyTimes[nextShiftEntry.normalized] || appState.dutyTimes['D'];
+                nextDateEl.textContent = `${nextShiftEntry.gregorianLabel || 'يوم ' + nextShiftEntry.day} (${nextShiftEntry.weekday || ''})`;
+                nextDetailEl.textContent = `${nextDt.label} • التوقيت: ${nextDt.start} - ${nextDt.end}`;
+            } else {
+                nextDateEl.textContent = 'حسب الجدول';
+                nextDetailEl.textContent = 'لا توجد مناوبة قادمة مسجلة في الفترة الحالية — ارفع جدولك للتحديث';
+            }
+
+            splash.classList.remove('hidden', 'opacity-0');
+            splashRemainingMs = SPLASH_DURATION_MS;
+            splashPaused = false;
+
+            if (splashInterval) clearInterval(splashInterval);
+            splashInterval = setInterval(() => {
+                if (splashPaused) return;
+                splashRemainingMs -= 100;
+                const pct = Math.max(0, (splashRemainingMs / SPLASH_DURATION_MS) * 100);
+                const bar = document.getElementById('splash-auto-bar');
+                const txt = document.getElementById('splash-timer-text');
+                if (bar) bar.style.width = `${pct}%`;
+                if (txt) txt.textContent = `دخول تلقائي خلال ${Math.max(1, Math.ceil(splashRemainingMs / 1000))} ثوانٍ...`;
+                if (splashRemainingMs <= 0) {
+                    dismissWelcomeSplash('today');
+                }
+            }, 100);
+        }
+
+        function pauseSplashAutoClose() {
+            splashPaused = true;
+            const txt = document.getElementById('splash-timer-text');
+            const btn = document.getElementById('splash-pin-btn');
+            if (txt) txt.textContent = 'تم تثبيت الشاشة — اختر وجهتك أعلاه';
+            if (btn) btn.classList.add('hidden');
+        }
+
+        function dismissWelcomeSplash(targetTab) {
+            if (splashInterval) clearInterval(splashInterval);
+            const splash = document.getElementById('welcome-splash');
+            if (splash) {
+                splash.classList.add('opacity-0');
+                setTimeout(() => splash.classList.add('hidden'), 350);
+            }
+            if (targetTab) switchTab(targetTab);
+        }
+
+        function reopenWelcomeSplash() {
+            const btn = document.getElementById('splash-pin-btn');
+            if (btn) btn.classList.remove('hidden');
+            initWelcomeSplash();
+        }
+
+        // --- 4. STATE MANAGEMENT & STORAGE ---
+        const STORAGE_KEY = 'smart_shift_orchestrator_v7';
+
+        function buildDefault10Beds() {
+            return Array.from({ length: 10 }, (_, i) => ({
+                id: i + 1,
+                name: `Bed ${String(i + 1).padStart(2, '0')}`,
+                isFixed: true,
+                note: '',
+                tag: '',
+                alert: '',
+                updatedAt: null
+            }));
+        }
+
+        function buildDefault31Days() {
+            const now = new Date();
+            const monthIndex = now.getMonth();
+            const year = now.getFullYear();
+            return Array.from({ length: 31 }, (_, i) => {
+                const dayNum = i + 1;
+                const gInfo = resolveMonthFromGregorian(dayNum, monthIndex, year, '', false);
+                return {
+                    day: dayNum,
+                    monthIndex: gInfo.monthIndex,
+                    gregorianLabel: gInfo.label,
+                    weekday: gInfo.weekdayAr,
+                    dateLabel: `${dayNum}`,
+                    raw: 'OFF',
+                    normalized: 'OFF'
+                };
+            });
+        }
+
+        function buildEmptyMonthlyArchive() {
+            return [
+                { key: 'Jan', name: 'يناير', shifts: 0, D: 0, E: 0, N: 0, patients: 0, overtime: 0, autoSyncedFromSchedule: false },
+                { key: 'Feb', name: 'فبراير', shifts: 0, D: 0, E: 0, N: 0, patients: 0, overtime: 0, autoSyncedFromSchedule: false },
+                { key: 'Mar', name: 'مارس', shifts: 0, D: 0, E: 0, N: 0, patients: 0, overtime: 0, autoSyncedFromSchedule: false },
+                { key: 'Apr', name: 'أبريل', shifts: 0, D: 0, E: 0, N: 0, patients: 0, overtime: 0, autoSyncedFromSchedule: false },
+                { key: 'May', name: 'مايو', shifts: 0, D: 0, E: 0, N: 0, patients: 0, overtime: 0, autoSyncedFromSchedule: false },
+                { key: 'Jun', name: 'يونيو', shifts: 0, D: 0, E: 0, N: 0, patients: 0, overtime: 0, autoSyncedFromSchedule: false },
+                { key: 'Jul', name: 'يوليو', shifts: 0, D: 0, E: 0, N: 0, patients: 0, overtime: 0, autoSyncedFromSchedule: false },
+                { key: 'Aug', name: 'أغسطس', shifts: 0, D: 0, E: 0, N: 0, patients: 0, overtime: 0, autoSyncedFromSchedule: false },
+                { key: 'Sep', name: 'سبتمبر', shifts: 0, D: 0, E: 0, N: 0, patients: 0, overtime: 0, autoSyncedFromSchedule: false },
+                { key: 'Oct', name: 'أكتوبر', shifts: 0, D: 0, E: 0, N: 0, patients: 0, overtime: 0, autoSyncedFromSchedule: false },
+                { key: 'Nov', name: 'نوفمبر', shifts: 0, D: 0, E: 0, N: 0, patients: 0, overtime: 0, autoSyncedFromSchedule: false },
+                { key: 'Dec', name: 'ديسمبر', shifts: 0, D: 0, E: 0, N: 0, patients: 0, overtime: 0, autoSyncedFromSchedule: false }
+            ];
+        }
+
+        const DEFAULT_STATE = {
+            staffName: 'Rayan Khan',
+            themeMode: 'auto',
+            privacyBlur: false,
+            periodLabel: '31 يوماً',
+            lastAutoCycleKey: '',
+            dutyTimes: {
+                D: { start: '07:00', end: '15:00', hours: 8, label: 'وردية صباحية (D/M)' },
+                E: { start: '15:00', end: '23:00', hours: 8, label: 'وردية مسائية (E)' },
+                N: { start: '23:00', end: '07:00', hours: 8, label: 'وردية ليلية (N)' }
+            },
+            shiftHours: { D: 8, E: 8, N: 8 },
+            activeShift: {
+                code: 'N',
+                manualOverride: false,
+                hours: 8,
+                patientsCount: 0,
+                stressLevel: 'متوسط'
+            },
+            hydration: {
+                cups: 0,
+                targetCups: 8,
+                snackTaken: false
+            },
+            shiftDictionary: {
+                'D': { type: 'D', label: 'صباحي (Day)', color: 'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300' },
+                'M': { type: 'D', label: 'صباحي (Morning)', color: 'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300' },
+                'E': { type: 'E', label: 'مسائي (Evening)', color: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300' },
+                'N': { type: 'N', label: 'ليلي (Night)', color: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300' },
+                'OFF': { type: 'OFF', label: 'أوف/راحة (OFF)', color: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' },
+                'O': { type: 'OFF', label: 'أوف/راحة (OFF)', color: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' },
+                'R': { type: 'OFF', label: 'راحة (Rest)', color: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' }
+            },
+            parsedSchedule: buildDefault31Days(),
+            tasks: [],
+            familyEvents: [],
+            beds: buildDefault10Beds(),
+            bedChangeTimestamps: [],
+            procedureCatalog: [
+                { id: 'airway', name: 'تأمين مجرى الهواء (Intubation)', icon: '🫁' },
+                { id: 'cvc', name: 'قسطرة مركزية (Central Line)', icon: '💉' },
+                { id: 'chest_tube', name: 'أنبوب صدري (Chest Tube)', icon: '🩺' },
+                { id: 'lp', name: 'بزل قطني (Lumbar Puncture)', icon: '🔬' },
+                { id: 'pocus', name: 'سونار طوارئ (POCUS / eFAST)', icon: '📡' },
+                { id: 'art_line', name: 'قسطرة شريانية (Arterial Line)', icon: '📈' },
+                { id: 'cardioversion', name: 'تقويم نظم القلب (Cardioversion)', icon: '⚡' },
+                { id: 'reduction', name: 'رد كسر / خلع (Reduction)', icon: '🦴' }
+            ],
+            shiftProcedures: [],
+            annualProcedureCounts: {},
+            archivedBedLogs: [],
+            monthlyArchive: buildEmptyMonthlyArchive()
+        };
+
+        let appState = loadState();
+        window.appState = appState;
+        let lastClearedBedSnapshot = null;
+        let bedSwapSourceId = null;
+
+        function loadState() {
+            return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        }
+
+        function saveState() {
+            window.appState = appState;
+            if (typeof window.pushStateToCloud === 'function') {
+                window.pushStateToCloud(false);
+            }
+        }
+
+        window.refreshAllUIFromState = function() {
+            appState = window.appState;
+            applyAdaptiveTheme();
+            updateHUD();
+            renderTodayTab();
+            renderBedsGrid();
+            renderProceduresTab();
+            renderParserTab();
+            renderArchiveTab();
+        };
+
+        // --- 5. DUTY TIME HELPERS & AUTO-CYCLE (+30 MINS AFTER SHIFT) ---
+        function parseHHMMToMinutes(hhmm) {
+            const parts = String(hhmm || '00:00').split(':');
+            const h = parseInt(parts[0], 10) || 0;
+            const m = parseInt(parts[1], 10) || 0;
+            return h * 60 + m;
+        }
+
+        function computeShiftDurationHours(startStr, endStr) {
+            const s = parseHHMMToMinutes(startStr);
+            const e = parseHHMMToMinutes(endStr);
+            const diff = e > s ? (e - s) : (1440 - s + e);
+            return Math.max(1, +(diff / 60).toFixed(2));
+        }
+
+        function isNowWithinShiftWindow(code, nowMins) {
+            const dt = appState.dutyTimes[code];
+            if (!dt) return false;
+            const s = parseHHMMToMinutes(dt.start);
+            const e = parseHHMMToMinutes(dt.end);
+            if (e > s) return nowMins >= s && nowMins < e;
+            return nowMins >= s || nowMins < e;
+        }
+
+        function detectRealTimeActiveShiftFromSchedule() {
+            const now = new Date();
+            const nowMins = now.getHours() * 60 + now.getMinutes();
+            const todayNum = now.getDate();
+            const todayMonth = now.getMonth();
+
+            const yesterday = new Date(now);
+            yesterday.setDate(now.getDate() - 1);
+            const yesterdayNum = yesterday.getDate();
+            const yesterdayMonth = yesterday.getMonth();
+
+            let yesterdayEntry = appState.parsedSchedule.find(d => d.day === yesterdayNum && d.monthIndex === yesterdayMonth);
+            if (!yesterdayEntry) yesterdayEntry = appState.parsedSchedule.find(d => d.day === yesterdayNum);
+
+            if (yesterdayEntry && ['D', 'E', 'N'].includes(yesterdayEntry.normalized)) {
+                const dtY = appState.dutyTimes[yesterdayEntry.normalized];
+                if (dtY && parseHHMMToMinutes(dtY.end) <= parseHHMMToMinutes(dtY.start) && nowMins < parseHHMMToMinutes(dtY.end)) {
+                    return { code: yesterdayEntry.normalized, isOnShiftNow: true, isOffDay: false, sourceDay: yesterdayNum };
+                }
+            }
+
+            let todayEntry = appState.parsedSchedule.find(d => d.day === todayNum && d.monthIndex === todayMonth);
+            if (!todayEntry) todayEntry = appState.parsedSchedule.find(d => d.day === todayNum);
+
+            if (todayEntry) {
+                if (['D', 'E', 'N'].includes(todayEntry.normalized)) {
+                    const inWindow = isNowWithinShiftWindow(todayEntry.normalized, nowMins);
+                    return { code: todayEntry.normalized, isOnShiftNow: inWindow, isOffDay: false, sourceDay: todayNum };
+                }
+                if (todayEntry.normalized === 'OFF') {
+                    return { code: 'OFF', isOnShiftNow: false, isOffDay: true, sourceDay: todayNum };
+                }
+            }
+
+            for (const c of ['D', 'E', 'N']) {
+                if (isNowWithinShiftWindow(c, nowMins)) {
+                    return { code: c, isOnShiftNow: true, isOffDay: false, sourceDay: todayNum };
+                }
+            }
+
+            return { code: appState.activeShift.code || 'N', isOnShiftNow: false, isOffDay: false, sourceDay: todayNum };
+        }
+
+        function getActiveDutyTiming() {
+            const now = new Date();
+            const nowMins = now.getHours() * 60 + now.getMinutes();
+            const nowSecs = now.getSeconds();
+            let isOffDay = false;
+
+            if (!appState.activeShift.manualOverride) {
+                const detected = detectRealTimeActiveShiftFromSchedule();
+                appState.activeShift.code = detected.code;
+                isOffDay = detected.isOffDay;
+            }
+
+            const code = appState.activeShift.code || 'N';
+            if (code === 'OFF') {
+                return {
+                    dt: { start: '--:--', end: '--:--', hours: 0, label: 'يوم راحة (OFF)' },
+                    totalMins: 480,
+                    elapsedMins: 0,
+                    remainingMins: 0,
+                    pct: 0,
+                    elapsedHours: 1,
+                    endMins: 0,
+                    isOnShiftNow: false,
+                    isOffDay: true
+                };
+            }
+
+            const dt = appState.dutyTimes[code] || appState.dutyTimes['N'];
+            const startMins = parseHHMMToMinutes(dt.start);
+            const endMins = parseHHMMToMinutes(dt.end);
+            const totalMins = endMins > startMins ? (endMins - startMins) : (1440 - startMins + endMins);
+
+            const isOnShiftNow = isNowWithinShiftWindow(code, nowMins);
+            let elapsedMins = 0;
+            let minsUntilStart = 0;
+
+            if (isOnShiftNow) {
+                elapsedMins = nowMins >= startMins ? (nowMins - startMins) : ((1440 - startMins) + nowMins);
+            } else {
+                minsUntilStart = startMins >= nowMins ? (startMins - nowMins) : ((1440 - nowMins) + startMins);
+            }
+
+            const remainingMins = isOnShiftNow ? Math.max(0, totalMins - elapsedMins) : minsUntilStart;
+            const pct = isOnShiftNow
+                ? Math.min(100, Math.max(3, +(((elapsedMins + nowSecs / 60) / Math.max(1, totalMins)) * 100).toFixed(1)))
+                : 0;
+            const elapsedHours = Math.max(0.25, +(elapsedMins / 60).toFixed(2));
+
+            return { dt, totalMins, elapsedMins, remainingMins, pct, elapsedHours, endMins, isOnShiftNow, isOffDay };
+        }
+
+        function changeActiveShiftCode(code, isManual = false) {
+            if (code === 'AUTO') {
+                appState.activeShift.manualOverride = false;
+                const detected = detectRealTimeActiveShiftFromSchedule();
+                appState.activeShift.code = detected.code;
+            } else {
+                appState.activeShift.manualOverride = isManual;
+                appState.activeShift.code = code;
+            }
+            const dt = appState.dutyTimes[appState.activeShift.code];
+            if (dt) appState.activeShift.hours = dt.hours || 8;
+            saveState();
+            applyAdaptiveTheme();
+            updateHUD();
+            renderTodayTab();
+            showToast(code === 'AUTO' ? 'تم تفعيل الوضع التلقائي حسب الوقت والجدول' : `تم التبديل إلى ${dt ? dt.label : code}`, 'info');
+        }
+
+        function checkShiftAutoSaveAndResetCycle() {
+            const now = new Date();
+            const nowMins = now.getHours() * 60 + now.getMinutes();
+            const code = appState.activeShift.code || 'N';
+            if (code === 'OFF') return;
+            const dt = appState.dutyTimes[code] || appState.dutyTimes['N'];
+            const endMins = parseHHMMToMinutes(dt.end);
+            const saveTriggerMins = (endMins + 30) % 1440;
+
+            const todayKey = `${now.toISOString().slice(0, 10)}_${code}`;
+            const diffFromTrigger = (nowMins - saveTriggerMins + 1440) % 1440;
+
+            if (diffFromTrigger >= 0 && diffFromTrigger < 60 && appState.lastAutoCycleKey !== todayKey) {
+                const hasBedData = appState.beds.some(b => (b.note && b.note.trim()) || (b.tag && b.tag.trim()));
+                const hasPatients = appState.activeShift.patientsCount > 0;
+                const hasProcs = appState.shiftProcedures.length > 0;
+
+                if (hasBedData || hasPatients || hasProcs) {
+                    appState.archivedBedLogs.unshift({
+                        savedAt: formatGregorianFullDate(now),
+                        shiftCode: code,
+                        patientsCount: appState.activeShift.patientsCount,
+                        bedsSnapshot: appState.beds.filter(b => b.note || b.tag).map(b => ({ name: b.name, note: b.note, tag: b.tag }))
+                    });
+
+                    const mIdx = now.getMonth();
+                    if (appState.monthlyArchive[mIdx]) {
+                        appState.monthlyArchive[mIdx].patients += appState.activeShift.patientsCount;
+                    }
+                }
+
+                appState.beds = appState.beds.map((b, idx) => ({
+                    id: b.id,
+                    name: b.name || `Bed ${String(idx + 1).padStart(2, '0')}`,
+                    isFixed: b.isFixed !== false,
+                    note: '',
+                    tag: '',
+                    alert: '',
+                    updatedAt: null
+                }));
+                appState.bedChangeTimestamps = [];
+                appState.activeShift.patientsCount = 0;
+                appState.shiftProcedures = [];
+                appState.hydration.cups = 0;
+                appState.hydration.snackTaken = false;
+                appState.lastAutoCycleKey = todayKey;
+
+                saveState();
+                updateHUD();
+                renderBedsGrid();
+                renderTodayTab();
+                renderProceduresTab();
+                renderArchiveTab();
+                showToast('تم حفظ بيانات الأسرة والوردية تلقائياً (+30د بعد الشفت) وتصفير اللوحة لشفت جديد', 'success');
+            }
+        }
+
+        // --- 6. SHIFT-AWARE ADAPTIVE THEME & HUD ---
+        function applyAdaptiveTheme() {
+            const hour = new Date().getHours();
+            const isNightTime = hour >= 20 || hour < 6 || appState.activeShift.code === 'N';
+            const htmlEl = document.documentElement;
+            const badge = document.getElementById('adaptive-theme-badge');
+            const icon = document.getElementById('theme-icon');
+
+            let useDark = isNightTime;
+            if (appState.themeMode === 'dark') useDark = true;
+            if (appState.themeMode === 'light') useDark = false;
+
+            if (useDark) {
+                htmlEl.classList.add('dark');
+                badge.textContent = appState.themeMode === 'auto' ? 'وضع ليلي تلقائي' : 'وضع داكن';
+                icon.textContent = '☀️';
+            } else {
+                htmlEl.classList.remove('dark');
+                badge.textContent = appState.themeMode === 'auto' ? 'وضع نهاري تلقائي' : 'وضع نهاري';
+                icon.textContent = '🌙';
+            }
+        }
+
+        function toggleThemeManual() {
+            if (appState.themeMode === 'auto' || appState.themeMode === 'dark') {
+                appState.themeMode = 'light';
+            } else {
+                appState.themeMode = 'dark';
+            }
+            saveState();
+            applyAdaptiveTheme();
+        }
+
+        function updateHUD() {
+            const count = appState.activeShift.patientsCount;
+            const { dt, remainingMins, pct, elapsedHours, isOnShiftNow, isOffDay } = getActiveDutyTiming();
+            const pph = (count / elapsedHours).toFixed(2);
+
+            document.getElementById('header-staff-name').textContent = appState.staffName;
+            document.getElementById('hud-patient-count').textContent = count;
+
+            const titleEl = document.getElementById('hud-shift-title');
+            const briefTitleEl = document.getElementById('briefing-shift-label');
+            const exitTimeEl = document.getElementById('briefing-exit-time');
+            const selEl = document.getElementById('hud-active-shift-selector');
+            const dotEl = document.getElementById('hud-live-dot');
+            const remEl = document.getElementById('hud-time-remaining');
+            const barEl = document.getElementById('hud-progress-bar');
+
+            if (isOffDay) {
+                if (titleEl) titleEl.textContent = 'أوف داي (OFF) • يوم راحة حسب الجدول';
+                if (briefTitleEl) briefTitleEl.textContent = 'أوف داي (OFF) • راحة';
+                if (exitTimeEl) exitTimeEl.textContent = 'يوم راحة';
+                if (dotEl) dotEl.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
+                if (remEl) remEl.textContent = 'يوم راحة (OFF)';
+                if (barEl) {
+                    barEl.style.width = '100%';
+                    barEl.className = 'h-full bg-emerald-500/40 rounded-full transition-all duration-500';
+                }
+            } else {
+                const statusPrefix = isOnShiftNow ? 'مباشر الآن • ' : 'الوردية القادمة • ';
+                const shiftTitle = `${statusPrefix}${dt.label} (${dt.start} - ${dt.end})`;
+                if (titleEl) titleEl.textContent = shiftTitle;
+                if (briefTitleEl) briefTitleEl.textContent = `${dt.label} • ${dt.start} - ${dt.end}`;
+                if (exitTimeEl) exitTimeEl.textContent = dt.end;
+                if (dotEl) {
+                    dotEl.className = isOnShiftNow
+                        ? 'w-2.5 h-2.5 rounded-full bg-emerald-500 pulse-dot'
+                        : 'w-2.5 h-2.5 rounded-full bg-amber-400';
+                }
+                const remH = Math.floor(remainingMins / 60);
+                const remM = remainingMins % 60;
+                if (remEl) {
+                    remEl.textContent = isOnShiftNow
+                        ? `متبقي ${String(remH).padStart(2, '0')}س ${String(remM).padStart(2, '0')}د`
+                        : `تبدأ بعد ${String(remH).padStart(2, '0')}س ${String(remM).padStart(2, '0')}د`;
+                }
+                if (barEl) {
+                    barEl.style.width = `${pct}%`;
+                    barEl.className = isOnShiftNow
+                        ? 'h-full bg-gradient-to-l from-teal-500 to-emerald-400 rounded-full transition-all duration-500'
+                        : 'h-full bg-amber-400/50 rounded-full transition-all duration-500';
+                }
+            }
+
+            if (selEl) selEl.value = appState.activeShift.manualOverride ? appState.activeShift.code : 'AUTO';
+
+            const pphBadge = document.getElementById('hud-pph-badge');
+            pphBadge.textContent = `PPH ${pph}`;
+            if (pph >= 2.5) {
+                pphBadge.className = 'font-mono text-[11px] px-2 py-0.5 rounded-full font-bold bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300';
+            } else if (pph >= 1.6) {
+                pphBadge.className = 'font-mono text-[11px] px-2 py-0.5 rounded-full font-bold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300';
+            } else {
+                pphBadge.className = 'font-mono text-[11px] px-2 py-0.5 rounded-full font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300';
+            }
+
+            const activeBeds = appState.beds.filter(b => (b.note && b.note.trim()) || (b.tag && b.tag.trim())).length;
+            const totalBedsEl = document.getElementById('nav-beds-total');
+            if (totalBedsEl) totalBedsEl.textContent = appState.beds.length;
+            document.getElementById('nav-active-beds-badge').textContent = activeBeds;
+        }
+
+        function adjustPatientCount(delta) {
+            appState.activeShift.patientsCount = Math.max(0, appState.activeShift.patientsCount + delta);
+            saveState();
+            updateHUD();
+        }
+
+        // --- 7. NAVIGATION ---
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+            const target = document.getElementById(`tab-${tabName}`);
+            if (target) target.classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                if (btn.dataset.tab === tabName) {
+                    btn.className = 'nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 bg-teal-600 text-white shadow-sm';
+                } else {
+                    btn.className = 'nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-night-800';
+                }
+            });
+
+            if (tabName === 'today') renderTodayTab();
+            if (tabName === 'beds') renderBedsGrid();
+            if (tabName === 'procedures') renderProceduresTab();
+            if (tabName === 'parser') renderParserTab();
+            if (tabName === 'fatigue') renderFatigueTab();
+            if (tabName === 'archive') renderArchiveTab();
+        }
+
+        // --- 8. TAB 1: TODAY, HYDRATION & EDITABLE FAMILY SYNC ---
+        function adjustHydration(delta) {
+            appState.hydration.cups = Math.max(0, Math.min(16, appState.hydration.cups + delta));
+            saveState();
+            renderTodayTab();
+        }
+
+        function toggleSnackTaken() {
+            appState.hydration.snackTaken = !appState.hydration.snackTaken;
+            saveState();
+            renderTodayTab();
+            showToast(appState.hydration.snackTaken ? 'تم تسجيل وجبة الشفت بنجاح' : 'تم إلغاء تسجيل الوجبة', 'info');
+        }
+
+        function renderTodayTab() {
+            const code = appState.activeShift.code || 'N';
+            const dt = code === 'OFF'
+                ? { label: 'أوف داي (OFF)', start: '--:--', end: '--:--' }
+                : (appState.dutyTimes[code] || appState.dutyTimes['N']);
+
+            const fuelBadge = document.getElementById('fuel-shift-badge');
+            if (fuelBadge) fuelBadge.textContent = dt.label;
+
+            const cups = appState.hydration.cups;
+            const target = appState.hydration.targetCups || 8;
+            const pct = Math.min(100, Math.round((cups / target) * 100));
+            const subtext = document.getElementById('hydration-subtext');
+            const bar = document.getElementById('hydration-progress-bar');
+            if (subtext) subtext.textContent = `${cups} من ${target} أكواب (${cups * 250} مل / ${target * 250} مل)`;
+            if (bar) bar.style.width = `${pct}%`;
+
+            const caffeineMap = {
+                D: 'حد الكافيين الآمن: قبل 11:00 ص',
+                E: 'حد الكافيين الآمن: قبل 18:30 م',
+                N: 'حد الكافيين الآمن: قبل 03:00 ص',
+                OFF: 'يوم راحة: حافظ على الترطيب المنتظم'
+            };
+            const cafEl = document.getElementById('caffeine-cutoff-text');
+            if (cafEl) cafEl.textContent = caffeineMap[code] || caffeineMap['N'];
+
+            const snackBtn = document.getElementById('snack-status-btn');
+            if (snackBtn) {
+                if (appState.hydration.snackTaken) {
+                    snackBtn.textContent = 'تمت وجبة الشفت ✓';
+                    snackBtn.className = 'px-2 py-0.5 rounded-md bg-emerald-600 text-white font-bold';
+                } else {
+                    snackBtn.textContent = 'تسجيل وجبة الشفت';
+                    snackBtn.className = 'px-2 py-0.5 rounded-md bg-slate-200 dark:bg-night-800 text-slate-700 dark:text-slate-300 font-bold';
+                }
+            }
+
+            const checklist = document.getElementById('pre-shift-checklist');
+            const top3 = appState.tasks.slice(0, 3);
+            checklist.innerHTML = top3.length ? top3.map(t => `
+                <li class="flex items-center justify-between gap-2 p-2 rounded-lg bg-slate-50 dark:bg-night-800/80">
+                    <div onclick="toggleTask(${t.id})" class="flex items-center gap-2 cursor-pointer flex-1">
+                        <input type="checkbox" ${t.done ? 'checked' : ''} class="w-4 h-4 accent-teal-600 rounded pointer-events-none">
+                        <span class="${t.done ? 'line-through text-slate-400' : 'font-semibold'}">${t.title}</span>
+                    </div>
+                    <button onclick="deleteTask(${t.id})" class="text-slate-400 hover:text-rose-500 text-xs px-1">✕</button>
+                </li>
+            `).join('') : '<p class="text-slate-400 text-xs py-2">لا توجد مهام مسجلة حالياً. اضغط (+ إضافة) لتسجيل تذكيراتك.</p>';
+
+            const tasksList = document.getElementById('smart-tasks-list');
+            tasksList.innerHTML = appState.tasks.length ? appState.tasks.map(t => `
+                <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-night-800 border border-slate-100 dark:border-night-700 text-xs">
+                    <div class="flex items-center gap-2.5 flex-1">
+                        <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTask(${t.id})" class="w-4 h-4 accent-teal-600">
+                        <div>
+                            <div class="font-bold ${t.done ? 'line-through text-slate-400' : ''}">${t.title}</div>
+                            <div class="text-[11px] text-slate-500 dark:text-slate-400">${t.type} • الموعد: ${t.due}</div>
+                        </div>
+                    </div>
+                    <button onclick="deleteTask(${t.id})" class="text-slate-400 hover:text-rose-500 px-2 font-bold">حذف</button>
+                </div>
+            `).join('') : '<p class="text-xs text-slate-400 text-center py-3">القائمة نظيفة — أضف تذكيراتك السريعة للشفت.</p>';
+
+            const conflictEvent = appState.familyEvents.find(ev => ev.shiftConflict);
+            const conflictBanner = document.getElementById('family-conflict-banner');
+            if (conflictEvent) {
+                conflictBanner.innerHTML = `
+                    <div class="p-3 rounded-xl bg-amber-500/15 border border-amber-500/40 mb-3 text-xs">
+                        <div class="font-extrabold text-amber-800 dark:text-amber-300 mb-0.5">تنبيه تعارض مبكر مع الوردية!</div>
+                        <p class="text-slate-700 dark:text-slate-200">التزام <strong>"${conflictEvent.title}"</strong> (${conflictEvent.time}) يتعارض مع ورديتك الحالية.</p>
+                    </div>
+                `;
+            } else {
+                conflictBanner.innerHTML = '';
+            }
+
+            const firstEvent = appState.familyEvents[0];
+            document.getElementById('post-shift-commitment').textContent = firstEvent
+                ? `${firstEvent.title} (${firstEvent.time})`
+                : 'لا توجد التزامات مسجلة بعد الخروج حالياً';
+            document.getElementById('post-shift-subnote').textContent = firstEvent
+                ? (firstEvent.shiftConflict ? 'ملاحظة: يوجد تعارض مع وقت الشفت — يُنصح بإعادة الجدولة.' : 'الوقت متاح ومناسب بعد الخروج من الوردية.')
+                : 'أضف التزاماتك العائلية أو المنزلية في بطاقة منسّق الأسرة أدناه.';
+
+            const famList = document.getElementById('family-schedule-list');
+            famList.innerHTML = appState.familyEvents.length ? appState.familyEvents.map(ev => `
+                <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-night-800 border border-slate-100 dark:border-night-700 text-xs">
+                    <div class="flex-1">
+                        <div class="font-bold">${ev.title}</div>
+                        <div class="text-[11px] text-slate-500 dark:text-slate-400">${ev.time}</div>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="px-2 py-1 rounded-lg font-bold ${ev.shiftConflict ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300' : 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'}">
+                            ${ev.status || (ev.shiftConflict ? 'يتعارض' : 'متاح')}
+                        </span>
+                        <button onclick="openFamilyEventModal(${ev.id})" title="تعديل" class="px-2 py-1 rounded-lg bg-slate-200 dark:bg-night-700 hover:bg-teal-600 hover:text-white transition">تعديل</button>
+                        <button onclick="deleteFamilyEvent(${ev.id})" title="حذف" class="px-2 py-1 rounded-lg bg-rose-500/15 text-rose-600 dark:text-rose-400 hover:bg-rose-600 hover:text-white transition">✕</button>
+                    </div>
+                </div>
+            `).join('') : '<p class="text-xs text-slate-400 text-center py-4">لا توجد التزامات مسجلة. اضغط (+ إضافة التزام) لإضافة مواعيد الأسرة والمنزل.</p>';
+        }
+
+        function toggleTask(id) {
+            const t = appState.tasks.find(x => x.id === id);
+            if (t) t.done = !t.done;
+            saveState();
+            renderTodayTab();
+        }
+
+        function deleteTask(id) {
+            appState.tasks = appState.tasks.filter(x => x.id !== id);
+            saveState();
+            renderTodayTab();
+        }
+
+        function openAddTaskModal() {
+            openModal('إضافة مهمة أو تذكير', `
+                <div class="space-y-3">
+                    <div>
+                        <label class="font-bold block mb-1">عنوان المهمة:</label>
+                        <input id="new-task-title" type="text" placeholder="مثال: تجهيز السماعة أو مراجعة الحالات" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-night-800 border border-slate-300 dark:border-night-700">
+                    </div>
+                    <div>
+                        <label class="font-bold block mb-1">التصنيف:</label>
+                        <select id="new-task-type" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-night-800 border border-slate-300 dark:border-night-700">
+                            <option value="قبل الدخول">قبل الدخول للشفت</option>
+                            <option value="أثناء الشفت">أثناء الشفت</option>
+                            <option value="بعد الخروج">بعد الخروج من الشفت</option>
+                        </select>
+                    </div>
+                    <button onclick="saveNewTask()" class="w-full py-2.5 rounded-xl bg-teal-600 text-white font-extrabold">حفظ المهمة</button>
+                </div>
+            `);
+        }
+
+        function saveNewTask() {
+            const title = document.getElementById('new-task-title').value.trim();
+            const type = document.getElementById('new-task-type').value;
+            if (!title) return;
+            appState.tasks.push({ id: Date.now(), title, type, due: 'اليوم', done: false });
+            saveState();
+            closeModal();
+            renderTodayTab();
+            showToast('تمت إضافة المهمة بنجاح', 'success');
+        }
+
+        function openFamilyEventModal(editId = null) {
+            const existing = editId ? appState.familyEvents.find(e => e.id === editId) : null;
+            openModal(existing ? 'تعديل التزام الأسرة / المنزل' : 'إضافة التزام للأسرة / المنزل', `
+                <div class="space-y-3">
+                    <div>
+                        <label class="font-bold block mb-1">عنوان الالتزام أو الموعد:</label>
+                        <input id="fam-ev-title" type="text" value="${existing ? existing.title : ''}" placeholder="مثال: توصيل الأبناء أو موعد أسنان" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-night-800 border border-slate-300 dark:border-night-700">
+                    </div>
+                    <div>
+                        <label class="font-bold block mb-1">اليوم والوقت:</label>
+                        <input id="fam-ev-time" type="text" value="${existing ? existing.time : ''}" placeholder="مثال: اليوم 07:30 ص أو غداً 05:00 م" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-night-800 border border-slate-300 dark:border-night-700">
+                    </div>
+                    <div>
+                        <label class="font-bold block mb-1">حالة التوافق مع الوردية:</label>
+                        <select id="fam-ev-conflict" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-night-800 border border-slate-300 dark:border-night-700">
+                            <option value="false" ${existing && !existing.shiftConflict ? 'selected' : ''}>متاح ولا يتعارض مع الشفت</option>
+                            <option value="true" ${existing && existing.shiftConflict ? 'selected' : ''}>يتعارض مع الوردية (تنبيه مبكر)</option>
+                        </select>
+                    </div>
+                    <button onclick="saveFamilyEvent(${existing ? existing.id : 'null'})" class="w-full py-2.5 rounded-xl bg-indigo-600 text-white font-extrabold">
+                        ${existing ? 'حفظ التعديلات' : 'إضافة الالتزام'}
+                    </button>
+                </div>
+            `);
+        }
+
+        function saveFamilyEvent(editId) {
+            const title = document.getElementById('fam-ev-title').value.trim();
+            const time = document.getElementById('fam-ev-time').value.trim() || 'اليوم';
+            const shiftConflict = document.getElementById('fam-ev-conflict').value === 'true';
+            if (!title) return;
+
+            const status = shiftConflict ? 'يتعارض مع الوردية' : 'متاح';
+            if (editId) {
+                const ev = appState.familyEvents.find(e => e.id === editId);
+                if (ev) {
+                    ev.title = title;
+                    ev.time = time;
+                    ev.shiftConflict = shiftConflict;
+                    ev.status = status;
+                }
+                showToast('تم تحديث الالتزام بنجاح', 'success');
+            } else {
+                appState.familyEvents.push({ id: Date.now(), title, time, shiftConflict, status });
+                showToast('تمت إضافة الالتزام إلى منسّق الأسرة', 'success');
+            }
+            saveState();
+            closeModal();
+            renderTodayTab();
+        }
+
+        function deleteFamilyEvent(id) {
+            appState.familyEvents = appState.familyEvents.filter(e => e.id !== id);
+            saveState();
+            renderTodayTab();
+            showToast('تم حذف الالتزام', 'info');
+        }
+
+        function copyFamilySummary() {
+            const code = appState.activeShift.code || 'N';
+            const dt = code === 'OFF' ? { label: 'أوف داي (OFF)', start: '--', end: '--' } : (appState.dutyTimes[code] || appState.dutyTimes['N']);
+            const lines = appState.familyEvents.map(e => `• ${e.title} (${e.time}) — ${e.status}`).join('\n');
+            const summary = `ملخص جدول ${appState.staffName}:\n- حالة اليوم: ${dt.label} (${dt.start} - ${dt.end})\n${lines || '• لا توجد التزامات مسجلة حالياً'}`;
+            copyToClipboard(summary);
+            showToast('تم نسخ ملخص الأسرة إلى الحافظة', 'success');
+        }
+
+        // --- 9. TAB 2: INTERACTIVE BEDS (10 FIXED + RENAME + ADD/DELETE) ---
+        function renderBedsGrid() {
+            const grid = document.getElementById('beds-grid');
+            const blurClass = appState.privacyBlur ? 'privacy-blur' : '';
+
+            grid.innerHTML = appState.beds.map((bed, idx) => {
+                const hasContent = (bed.note && bed.note.trim() !== '') || (bed.tag && bed.tag.trim() !== '');
+                const isSwapSelected = bedSwapSourceId === bed.id;
+                const bedTitle = bed.name || `Bed ${String(idx + 1).padStart(2, '0')}`;
+                const isExtraBed = idx >= 10 || bed.isFixed === false;
+
+                return `
+                    <div onclick="handleBedClick(${bed.id})" class="cursor-pointer rounded-2xl p-3.5 border transition relative flex flex-col justify-between min-h-[155px] ${
+                        isSwapSelected ? 'ring-2 ring-indigo-500 border-indigo-500 bg-indigo-50/40 dark:bg-indigo-950/30' :
+                        hasContent ? 'bg-white dark:bg-night-900 border-teal-500/40 shadow-sm hover:border-teal-500' :
+                        'bg-slate-100/70 dark:bg-night-900/50 border-dashed border-slate-300 dark:border-night-700 hover:border-teal-500'
+                    }">
+                        <div>
+                            <div class="flex items-center justify-between gap-1 mb-2">
+                                <div class="flex items-center gap-1 min-w-0">
+                                    <span class="font-mono text-xs font-extrabold px-2 py-0.5 rounded-lg truncate ${hasContent ? 'bg-teal-600 text-white' : 'bg-slate-200 dark:bg-night-800 text-slate-600 dark:text-slate-400'}">
+                                        ${bedTitle}
+                                    </span>
+                                    <button onclick="event.stopPropagation(); openRenameBedModal(${bed.id})" title="تغيير اسم السرير" class="p-1 rounded-md text-slate-400 hover:text-teal-500 hover:bg-slate-200/60 dark:hover:bg-night-800 text-[11px]">
+                                        ✎
+                                    </button>
+                                </div>
+                                <div class="flex items-center gap-1 shrink-0">
+                                    ${bed.alert ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-700 dark:text-amber-300">${bed.alert}</span>` : ''}
+                                    ${isExtraBed ? `<button onclick="event.stopPropagation(); deleteExtraBed(${bed.id})" title="حذف السرير الإضافي" class="text-[11px] text-rose-500 hover:bg-rose-500/15 px-1.5 py-0.5 rounded-md font-bold">✕</button>` : ''}
+                                </div>
+                            </div>
+
+                            ${bed.tag ? `<div class="inline-block text-[11px] font-bold px-2 py-0.5 rounded-md bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 mb-1.5 ${blurClass}">${bed.tag}</div>` : ''}
+
+                            <p class="text-xs font-semibold leading-relaxed ${hasContent ? 'text-slate-800 dark:text-slate-100' : 'text-slate-400'} ${blurClass}">
+                                ${bed.note ? bed.note : 'سرير شاغر — اضغط لإضافة ملاحظة'}
+                            </p>
+                        </div>
+
+                        <div class="mt-3 pt-2 border-t border-slate-100 dark:border-night-800 flex items-center justify-between">
+                            <span class="text-[10px] text-slate-400">${hasContent ? 'انقر للتحديث' : 'جاهز'}</span>
+                            ${hasContent ? `
+                                <button onclick="event.stopPropagation(); clearAndReuseBed(${bed.id})" class="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-rose-500/15 text-rose-600 dark:text-rose-400 hover:bg-rose-500 hover:text-white transition">
+                                    تفريغ (+1 مريض)
+                                </button>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            updatePaceIndicator();
+            updateHUD();
+        }
+
+        function openRenameBedModal(bedId) {
+            const bed = appState.beds.find(b => b.id === bedId);
+            if (!bed) return;
+            openModal('تعديل اسم السرير', `
+                <div class="space-y-3">
+                    <div>
+                        <label class="font-bold block mb-1">اسم / رمز السرير:</label>
+                        <input id="rename-bed-input" type="text" value="${bed.name}" placeholder="مثال: Resus 01 أو FastTrack 2" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-night-800 border border-slate-300 dark:border-night-700 font-bold">
+                    </div>
+                    <button onclick="saveRenamedBed(${bed.id})" class="w-full py-2.5 rounded-xl bg-teal-600 text-white font-extrabold">حفظ الاسم</button>
+                </div>
+            `);
+        }
+
+        function saveRenamedBed(bedId) {
+            const val = document.getElementById('rename-bed-input').value.trim();
+            if (!val) return;
+            const bed = appState.beds.find(b => b.id === bedId);
+            if (bed) bed.name = val;
+            saveState();
+            closeModal();
+            renderBedsGrid();
+            showToast('تم تحديث اسم السرير', 'success');
+        }
+
+        function addNewBedTile() {
+            const nextNum = appState.beds.length + 1;
+            const newId = Date.now();
+            appState.beds.push({
+                id: newId,
+                name: `Bed ${String(nextNum).padStart(2, '0')}`,
+                isFixed: false,
+                note: '',
+                tag: '',
+                alert: '',
+                updatedAt: null
+            });
+            saveState();
+            renderBedsGrid();
+            showToast(`تمت إضافة بطاقة سرير جديدة (${appState.beds.length})`, 'success');
+        }
+
+        function deleteExtraBed(bedId) {
+            if (appState.beds.length <= 10) {
+                showToast('البطاقات الـ 10 الأساسية ثابتة ولا يمكن حذفها', 'warning');
+                return;
+            }
+            appState.beds = appState.beds.filter(b => b.id !== bedId);
+            saveState();
+            renderBedsGrid();
+            showToast('تم حذف السرير الإضافي', 'info');
+        }
+
+        function recordBedActivity() {
+            const now = Date.now();
+            appState.bedChangeTimestamps.push(now);
+            appState.bedChangeTimestamps = appState.bedChangeTimestamps.filter(ts => now - ts <= 3600000);
+            updatePaceIndicator();
+        }
+
+        function updatePaceIndicator() {
+            const now = Date.now();
+            const recentCount = appState.bedChangeTimestamps.filter(ts => now - ts <= 3600000).length;
+            const box = document.getElementById('pace-indicator-box');
+            const text = document.getElementById('pace-indicator-text');
+            if (!box || !text) return;
+
+            if (recentCount >= 5) {
+                box.className = 'px-3.5 py-2 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-700 dark:text-rose-300';
+                text.textContent = `وتيرة سريعة جداً (${recentCount} تغيّرات/ساعة)`;
+            } else if (recentCount >= 2) {
+                box.className = 'px-3.5 py-2 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-700 dark:text-amber-300';
+                text.textContent = `وتيرة متوسطة (${recentCount} تغيّرات/ساعة)`;
+            } else {
+                box.className = 'px-3.5 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300';
+                text.textContent = `وتيرة هادئة (${recentCount} تغيّرات/ساعة)`;
+            }
+        }
+
+        function handleBedClick(bedId) {
+            if (bedSwapSourceId !== null) {
+                if (bedSwapSourceId === bedId) {
+                    bedSwapSourceId = null;
+                    document.getElementById('swap-banner').classList.add('hidden');
+                    renderBedsGrid();
+                    return;
+                }
+                const bedA = appState.beds.find(b => b.id === bedSwapSourceId);
+                const bedB = appState.beds.find(b => b.id === bedId);
+                const temp = { note: bedA.note, tag: bedA.tag, alert: bedA.alert };
+                bedA.note = bedB.note; bedA.tag = bedB.tag; bedA.alert = bedB.alert;
+                bedB.note = temp.note; bedB.tag = temp.tag; bedB.alert = temp.alert;
+
+                bedSwapSourceId = null;
+                document.getElementById('swap-banner').classList.add('hidden');
+                recordBedActivity();
+                saveState();
+                renderBedsGrid();
+                showToast(`تم نقل/تبديل البيانات بين ${bedA.name} و ${bedB.name}`, 'success');
+                return;
+            }
+
+            const bed = appState.beds.find(b => b.id === bedId);
+            const quickTags = ['انتظار مختبر', 'انتظار أشعة', 'استشارة تخصص', 'تحت الملاحظة', 'جاهز للخروج', 'حالة حرجة'];
+
+            openModal(`تحديث ${bed.name} (بدون بيانات تعريفية)`, `
+                <div class="space-y-3">
+                    <div>
+                        <label class="font-bold block mb-1">وسم سريع بنقرة واحدة:</label>
+                        <div class="flex flex-wrap gap-1.5">
+                            ${quickTags.map(tag => `
+                                <button type="button" onclick="document.getElementById('bed-tag-input').value='${tag}'" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-night-800 hover:bg-teal-600 hover:text-white font-bold transition">
+                                    ${tag}
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+                    <div>
+                        <label class="font-bold block mb-1">الوسم المختار:</label>
+                        <input id="bed-tag-input" type="text" value="${bed.tag || ''}" placeholder="مثال: انتظار أشعة" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-night-800 border border-slate-300 dark:border-night-700">
+                    </div>
+                    <div>
+                        <label class="font-bold block mb-1">ملاحظة سريرية مختصرة:</label>
+                        <textarea id="bed-note-input" rows="2" placeholder="اكتب ملاحظة الحالة المختصرة..." class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-night-800 border border-slate-300 dark:border-night-700">${bed.note || ''}</textarea>
+                    </div>
+                    <div>
+                        <label class="font-bold block mb-1">تنبيه متابعة قصير:</label>
+                        <select id="bed-alert-input" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-night-800 border border-slate-300 dark:border-night-700">
+                            <option value="" ${!bed.alert ? 'selected' : ''}>بدون تنبيه</option>
+                            <option value="متابعة 15د" ${bed.alert === 'متابعة 15د' ? 'selected' : ''}>متابعة خلال 15 دقيقة</option>
+                            <option value="متابعة 30د" ${bed.alert === 'متابعة 30د' ? 'selected' : ''}>متابعة خلال 30 دقيقة</option>
+                            <option value="إعادة تقييم" ${bed.alert === 'إعادة تقييم' ? 'selected' : ''}>إعادة تقييم عاجلة</option>
+                        </select>
+                    </div>
+                    <button onclick="saveBedUpdate(${bed.id})" class="w-full py-2.5 rounded-xl bg-teal-600 text-white font-extrabold">حفظ التحديث</button>
+                </div>
+            `);
+        }
+
+        function saveBedUpdate(bedId) {
+            const bed = appState.beds.find(b => b.id === bedId);
+            bed.tag = document.getElementById('bed-tag-input').value.trim();
+            bed.note = document.getElementById('bed-note-input').value.trim();
+            bed.alert = document.getElementById('bed-alert-input').value;
+            bed.updatedAt = Date.now();
+            recordBedActivity();
+            saveState();
+            closeModal();
+            renderBedsGrid();
+            showToast(`تم تحديث ${bed.name}`, 'success');
+        }
+
+        function clearAndReuseBed(bedId) {
+            const bed = appState.beds.find(b => b.id === bedId);
+            lastClearedBedSnapshot = JSON.parse(JSON.stringify(bed));
+            bed.note = '';
+            bed.tag = '';
+            bed.alert = '';
+            appState.activeShift.patientsCount += 1;
+            recordBedActivity();
+            saveState();
+            renderBedsGrid();
+
+            const banner = document.getElementById('undo-bed-banner');
+            document.getElementById('undo-bed-text').textContent = `تم تفريغ ${bed.name} وزيادة عدّاد مرضى الشفت (+1).`;
+            banner.classList.remove('hidden');
+            setTimeout(() => banner.classList.add('hidden'), 8000);
+        }
+
+        function undoLastBedClear() {
+            if (!lastClearedBedSnapshot) return;
+            const bed = appState.beds.find(b => b.id === lastClearedBedSnapshot.id);
+            if (bed) {
+                bed.note = lastClearedBedSnapshot.note;
+                bed.tag = lastClearedBedSnapshot.tag;
+                bed.alert = lastClearedBedSnapshot.alert;
+                appState.activeShift.patientsCount = Math.max(0, appState.activeShift.patientsCount - 1);
+            }
+            lastClearedBedSnapshot = null;
+            document.getElementById('undo-bed-banner').classList.add('hidden');
+            saveState();
+            renderBedsGrid();
+            showToast('تم التراجع واستعادة بيانات السرير', 'info');
+        }
+
+        function toggleBedSwapMode() {
+            if (bedSwapSourceId === null) {
+                const firstActive = appState.beds.find(b => b.note || b.tag) || appState.beds[0];
+                bedSwapSourceId = firstActive.id;
+                document.getElementById('swap-banner').classList.remove('hidden');
+                document.getElementById('swap-banner-text').textContent = `تم تحديد ${firstActive.name} — اضغط الآن على السرير الثاني لنقل/تبديل الملاحظة إليه.`;
+            } else {
+                bedSwapSourceId = null;
+                document.getElementById('swap-banner').classList.add('hidden');
+            }
+            renderBedsGrid();
+        }
+
+        function togglePrivacyBlur() {
+            appState.privacyBlur = !appState.privacyBlur;
+            saveState();
+            renderBedsGrid();
+            showToast(appState.privacyBlur ? 'تم تفعيل تمويه الخصوصية' : 'تم إلغاء التمويه', 'info');
+        }
+
+        function openHandoverModal() {
+            const activeBeds = appState.beds.filter(b => b.note || b.tag);
+            const text = activeBeds.length
+                ? activeBeds.map(b => `• ${b.name} [${b.tag || 'عام'}]: ${b.note}`).join('\n')
+                : 'جميع الأسرة شاغرة حالياً.';
+            openModal('ملخص التسليم المختصر (Handover Snapshot)', `
+                <pre class="p-3 rounded-xl bg-slate-100 dark:bg-night-800 whitespace-pre-wrap font-sans leading-relaxed">${text}</pre>
+                <button onclick="copyToClipboard(\`${text.replace(/`/g, '')}\`); showToast('تم نسخ ملخص التسليم', 'success')" class="w-full py-2.5 rounded-xl bg-teal-600 text-white font-extrabold">نسخ ملخص التسليم</button>
+            `);
+        }
+
+        function confirmEndOfShiftReset() {
+            openModal('تأكيد تفريغ جميع الأسرة (نهاية الشفت)', `
+                <p class="text-slate-600 dark:text-slate-300">هل تريد تفريغ جميع الأسرة الآن وبدء وردية جديدة بصفحة نظيفة؟ (سيبقى عدّاد المرضى وسجل الإجراءات محفوظاً).</p>
+                <div class="flex gap-2 pt-2">
+                    <button onclick="executeEndOfShiftReset()" class="flex-1 py-2.5 rounded-xl bg-rose-600 text-white font-extrabold">نعم، تفريغ الكل</button>
+                    <button onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-200 dark:bg-night-800 font-bold">إلغاء</button>
+                </div>
+            `);
+        }
+
+        function executeEndOfShiftReset() {
+            appState.beds = appState.beds.map((b, idx) => ({
+                id: b.id,
+                name: b.name || `Bed ${String(idx + 1).padStart(2, '0')}`,
+                isFixed: b.isFixed !== false,
+                note: '',
+                tag: '',
+                alert: '',
+                updatedAt: null
+            }));
+            appState.bedChangeTimestamps = [];
+            saveState();
+            closeModal();
+            renderBedsGrid();
+            showToast('تم تفريغ جميع الأسرة بنجاح لبدء وردية نظيفة', 'success');
+        }
+
+        // --- 10. TAB 3: ONE-TAP PROCEDURE QUICK PILLS ---
+        function renderProceduresTab() {
+            const pillsGrid = document.getElementById('procedure-pills-grid');
+            pillsGrid.innerHTML = appState.procedureCatalog.map(proc => {
+                const count = appState.annualProcedureCounts[proc.id] || 0;
+                return `
+                    <button onclick="logProcedure('${proc.id}')" class="p-3 rounded-2xl bg-slate-50 dark:bg-night-800 hover:bg-teal-600 hover:text-white border border-slate-200 dark:border-night-700 transition text-right flex items-center justify-between group active:scale-95">
+                        <div class="flex items-center gap-2">
+                            <span class="text-lg">${proc.icon}</span>
+                            <span class="text-xs font-bold leading-snug">${proc.name}</span>
+                        </div>
+                        <span class="font-mono text-xs font-extrabold px-2 py-0.5 rounded-lg bg-teal-500/15 text-teal-700 dark:text-teal-300 group-hover:bg-white/20 group-hover:text-white">
+                            ${count}
+                        </span>
+                    </button>
+                `;
+            }).join('');
+
+            document.getElementById('shift-proc-total').textContent = appState.shiftProcedures.length;
+
+            const logBox = document.getElementById('shift-procedures-log');
+            logBox.innerHTML = appState.shiftProcedures.length ? appState.shiftProcedures.map((item, idx) => `
+                <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-night-800 text-xs">
+                    <div>
+                        <span class="font-bold">${item.name}</span>
+                        <span class="text-[11px] text-slate-500 dark:text-slate-400 mr-2">${item.time} • شفت ${item.shift}</span>
+                    </div>
+                    <button onclick="removeLoggedProcedure(${idx})" class="text-rose-500 font-bold px-2">حذف</button>
+                </div>
+            `).join('') : '<p class="text-xs text-slate-400 text-center py-4">لم يتم تسجيل أي إجراء في هذه الوردية بعد.</p>';
+
+            const annualBox = document.getElementById('annual-procedures-summary');
+            const totalAll = Object.values(appState.annualProcedureCounts).reduce((a, b) => a + b, 0);
+            annualBox.innerHTML = appState.procedureCatalog.map(proc => {
+                const val = appState.annualProcedureCounts[proc.id] || 0;
+                const pct = totalAll ? Math.round((val / totalAll) * 100) : 0;
+                return `
+                    <div>
+                        <div class="flex justify-between text-xs font-bold mb-1">
+                            <span>${proc.icon} ${proc.name}</span>
+                            <span class="font-mono">${val} (${pct}%)</span>
+                        </div>
+                        <div class="w-full h-2 bg-slate-100 dark:bg-night-800 rounded-full overflow-hidden">
+                            <div class="h-full bg-teal-500 rounded-full" style="width: ${pct}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openAddCustomProcedureModal() {
+            openModal('إضافة إجراء طبي مخصص', `
+                <div class="space-y-3">
+                    <div>
+                        <label class="font-bold block mb-1">اسم الإجراء:</label>
+                        <input id="custom-proc-name" type="text" placeholder="مثال: خياطة جرح (Suturing)" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-night-800 border border-slate-300 dark:border-night-700">
+                    </div>
+                    <button onclick="saveCustomProcedure()" class="w-full py-2.5 rounded-xl bg-teal-600 text-white font-extrabold">إضافة للقائمة</button>
+                </div>
+            `);
+        }
+
+        function saveCustomProcedure() {
+            const name = document.getElementById('custom-proc-name').value.trim();
+            if (!name) return;
+            appState.procedureCatalog.push({ id: 'proc_' + Date.now(), name, icon: '🩺' });
+            saveState();
+            closeModal();
+            renderProceduresTab();
+            showToast('تمت إضافة الإجراء إلى القائمة السريعة', 'success');
+        }
+
+        function logProcedure(procId) {
+            const proc = appState.procedureCatalog.find(p => p.id === procId);
+            if (!proc) return;
+            const now = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+            appState.shiftProcedures.unshift({ id: proc.id, name: proc.name, time: now, shift: appState.activeShift.code });
+            appState.annualProcedureCounts[proc.id] = (appState.annualProcedureCounts[proc.id] || 0) + 1;
+            saveState();
+            renderProceduresTab();
+            showToast(`تم تسجيل: ${proc.name}`, 'success');
+        }
+
+        function removeLoggedProcedure(index) {
+            const item = appState.shiftProcedures[index];
+            if (item && appState.annualProcedureCounts[item.id] > 0) {
+                appState.annualProcedureCounts[item.id] -= 1;
+            }
+            appState.shiftProcedures.splice(index, 1);
+            saveState();
+            renderProceduresTab();
+        }
+
+        // --- 11. TAB 4: SMART SCHEDULE PARSER + TODAY INDICATOR + ARCHIVE SYNC ---
+        function renderParserTab() {
+            document.getElementById('target-name-input').value = appState.staffName;
+            document.getElementById('parsed-owner-label').textContent = appState.staffName;
+            const periodBadge = document.getElementById('parsed-period-badge');
+            if (periodBadge) periodBadge.textContent = appState.periodLabel || `${appState.parsedSchedule.length} يوماً`;
+
+            const dictBadges = document.getElementById('shift-dictionary-badges');
+            dictBadges.innerHTML = Object.entries(appState.shiftDictionary).map(([k, v]) => `
+                <span class="px-2.5 py-1 rounded-lg font-bold ${v.color}">${k} = ${v.label}</span>
+            `).join('');
+
+            const now = new Date();
+            const todayNum = now.getDate();
+            const todayMonth = now.getMonth();
+
+            let todayCardIdx = appState.parsedSchedule.findIndex(d => d.day === todayNum && d.monthIndex === todayMonth);
+            if (todayCardIdx === -1) {
+                todayCardIdx = appState.parsedSchedule.findIndex(d => d.day === todayNum);
+            }
+
+            const grid = document.getElementById('parsed-schedule-grid');
+            grid.innerHTML = appState.parsedSchedule.map((item, idx) => {
+                const dict = appState.shiftDictionary[item.raw];
+                const isUnknown = !dict;
+                const isTodayCard = idx === todayCardIdx;
+                const badgeClass = isUnknown
+                    ? 'bg-rose-100 text-rose-800 border-rose-400 dark:bg-rose-950 dark:text-rose-200'
+                    : dict.color;
+                const gregDate = item.gregorianLabel || `${item.day} ${GREGORIAN_MONTHS_AR[todayMonth]}`;
+
+                const cardHighlight = isTodayCard
+                    ? 'border-2 border-teal-400 ring-2 ring-teal-500/40 bg-teal-50/70 dark:bg-teal-950/40 shadow-lg shadow-teal-500/10'
+                    : isUnknown
+                        ? 'border-rose-400 ring-1 ring-rose-400 bg-slate-50 dark:bg-night-800'
+                        : 'border-slate-200 dark:border-night-700 bg-slate-50 dark:bg-night-800';
+
+                return `
+                    <div id="${isTodayCard ? 'parsed-today-card' : ''}" onclick="editParsedDay(${idx})" class="cursor-pointer p-2.5 rounded-xl border ${cardHighlight} hover:border-teal-500 transition text-center relative">
+                        ${isTodayCard ? `
+                            <div class="mb-1">
+                                <span class="inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-teal-600 text-white shadow-sm">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-white pulse-dot"></span>
+                                    اليوم الحالي
+                                </span>
+                            </div>
+                        ` : ''}
+                        <div class="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 font-bold mb-1">
+                            <span class="${isTodayCard ? 'text-teal-700 dark:text-teal-300 font-extrabold' : 'text-slate-700 dark:text-slate-200'}">${gregDate}</span>
+                            <span class="font-mono text-teal-600 dark:text-teal-400">${item.weekday || ''}</span>
+                        </div>
+                        <div class="text-xs font-extrabold py-1 px-1.5 rounded-lg ${badgeClass}">
+                            ${isUnknown ? `غير واضح (${item.raw})` : dict.label}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            const todayEl = document.getElementById('parsed-today-card');
+            if (todayEl) {
+                setTimeout(() => todayEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 150);
+            }
+        }
+
+        function updateTargetName(val) {
+            if (!val.trim()) return;
+            appState.staffName = val.trim();
+            saveState();
+            updateHUD();
+            renderParserTab();
+        }
+
+        function addCustomShiftCode() {
+            const key = document.getElementById('custom-code-key').value.trim().toUpperCase();
+            const type = document.getElementById('custom-code-type').value;
+            if (!key) return;
+            const colorMap = {
+                D: 'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300',
+                E: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300',
+                N: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300',
+                OFF: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+            };
+            const labelMap = { D: 'صباحي (Day)', E: 'مسائي (Evening)', N: 'ليلي (Night)', OFF: 'أوف/راحة (OFF)' };
+            appState.shiftDictionary[key] = { type, label: `${labelMap[type]} [${key}]`, color: colorMap[type] };
+            appState.parsedSchedule.forEach(d => {
+                if (d.raw === key) d.normalized = type;
+            });
+            document.getElementById('custom-code-key').value = '';
+            syncParsedScheduleToArchiveAuto(true);
+            saveState();
+            renderParserTab();
+            renderArchiveTab();
+            showToast(`تم تعريف الرمز (${key}) بنجاح`, 'success');
+        }
+
+        function editParsedDay(idx) {
+            const dayObj = appState.parsedSchedule[idx];
+            openModal(`تعديل مناوبة (${dayObj.gregorianLabel || 'يوم ' + dayObj.day} ${dayObj.weekday || ''})`, `
+                <p class="mb-2">الرمز المستخرج من الملف: <strong class="font-mono">${dayObj.raw}</strong></p>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="setDayShift(${idx}, 'D')" class="p-2.5 rounded-xl bg-sky-500/20 text-sky-700 dark:text-sky-300 font-bold">صباحي (D / M)</button>
+                    <button onclick="setDayShift(${idx}, 'E')" class="p-2.5 rounded-xl bg-amber-500/20 text-amber-700 dark:text-amber-300 font-bold">مسائي (E)</button>
+                    <button onclick="setDayShift(${idx}, 'N')" class="p-2.5 rounded-xl bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 font-bold">ليلي (N)</button>
+                    <button onclick="setDayShift(${idx}, 'OFF')" class="p-2.5 rounded-xl bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-bold">أوف / راحة (OFF)</button>
+                </div>
+            `);
+        }
+
+        function setDayShift(idx, code) {
+            appState.parsedSchedule[idx].raw = code;
+            appState.parsedSchedule[idx].normalized = code;
+            syncParsedScheduleToArchiveAuto(true);
+            saveState();
+            closeModal();
+            updateHUD();
+            renderParserTab();
+            renderArchiveTab();
+        }
+
+        function resetScheduleToEmpty31() {
+            appState.parsedSchedule = buildDefault31Days();
+            appState.periodLabel = '31 يوماً';
+            syncParsedScheduleToArchiveAuto(true);
+            saveState();
+            updateHUD();
+            renderParserTab();
+            renderArchiveTab();
+            showToast('تم تصفير الجدول إلى 31 يوماً فارغاً', 'info');
+        }
+
+        function normalizeNameTokens(str) {
+            return String(str || '')
+                .toLowerCase()
+                .replace(/^(dr\.?|doctor|prof\.?|mr\.?|ms\.?|د\.?)\s+/i, '')
+                .replace(/[^a-z0-9\u0600-\u06FF\s]/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        function isTargetNameMatch(cellText, targetName) {
+            const normCell = normalizeNameTokens(cellText);
+            const normTarget = normalizeNameTokens(targetName);
+            if (!normCell || !normTarget) return false;
+            if (normCell === normTarget) return true;
+            if (normCell.includes(normTarget)) return true;
+
+            const targetParts = normTarget.split(' ').filter(p => p.length >= 2);
+            if (targetParts.length >= 2 && targetParts.every(part => normCell.includes(part))) return true;
+            if (targetParts.length >= 1 && targetParts[0].length >= 4 && normCell.split(' ').includes(targetParts[0])) return true;
+            return false;
+        }
+
+        function extractDutyTimesFromMatrix(matrix) {
+            let foundAny = false;
+            const timeRegex = /\b([A-Z]{1,3})\s*[:=\-]?\s*(\d{1,2}:\d{2})\s*(?:-|to|–|—)\s*(\d{1,2}:\d{2})\b/i;
+
+            for (let r = 0; r < matrix.length; r++) {
+                const row = matrix[r] || [];
+                const rowJoined = row.map(c => String(c ?? '').trim()).filter(Boolean).join(' ');
+                const match = rowJoined.match(timeRegex);
+                if (match) {
+                    const rawCode = match[1].toUpperCase();
+                    const startStr = match[2].padStart(5, '0');
+                    const endStr = match[3].padStart(5, '0');
+                    const hrs = computeShiftDurationHours(startStr, endStr);
+
+                    if (rawCode === 'M' || rawCode === 'D') {
+                        appState.dutyTimes.D.start = startStr;
+                        appState.dutyTimes.D.end = endStr;
+                        appState.dutyTimes.D.hours = hrs;
+                        appState.shiftHours.D = hrs;
+                        foundAny = true;
+                    } else if (rawCode === 'E') {
+                        appState.dutyTimes.E.start = startStr;
+                        appState.dutyTimes.E.end = endStr;
+                        appState.dutyTimes.E.hours = hrs;
+                        appState.shiftHours.E = hrs;
+                        foundAny = true;
+                    } else if (rawCode === 'N') {
+                        appState.dutyTimes.N.start = startStr;
+                        appState.dutyTimes.N.end = endStr;
+                        appState.dutyTimes.N.hours = hrs;
+                        appState.shiftHours.N = hrs;
+                        foundAny = true;
+                    }
+                }
+            }
+            return foundAny;
+        }
+
+        function showParserDiagnostics(message, candidateNames = []) {
+            const box = document.getElementById('parser-diagnostics-box');
+            const msgEl = document.getElementById('parser-diag-msg');
+            const namesEl = document.getElementById('parser-detected-names');
+            if (!box || !msgEl || !namesEl) return;
+
+            msgEl.textContent = message;
+            namesEl.innerHTML = candidateNames.slice(0, 18).map(n => `
+                <button type="button" onclick="selectCandidateNameAndRetry('${n.replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-lg bg-white dark:bg-night-900 border border-amber-400/50 text-xs font-bold hover:bg-teal-600 hover:text-white transition">
+                    ${n}
+                </button>
+            `).join('');
+            box.classList.remove('hidden');
+        }
+
+        let lastUploadedMatrixCache = null;
+        let lastUploadedSourceLabel = '';
+
+        function selectCandidateNameAndRetry(chosenName) {
+            document.getElementById('target-name-input').value = chosenName;
+            appState.staffName = chosenName;
+            saveState();
+            updateHUD();
+            renderParserTab();
+            if (lastUploadedMatrixCache) {
+                extractRayanFromMatrix(lastUploadedMatrixCache, lastUploadedSourceLabel);
+            }
+        }
+
+        function extractRayanFromMatrix(matrix, sourceLabel = 'الجدول') {
+            lastUploadedMatrixCache = matrix;
+            lastUploadedSourceLabel = sourceLabel;
+            const target = appState.staffName || 'Rayan Khan';
+
+            const foundDutyTimes = extractDutyTimesFromMatrix(matrix);
+
+            let bestDateRowIdx = -1;
+            let bestDateCols = [];
+            for (let r = 0; r < matrix.length; r++) {
+                const row = matrix[r] || [];
+                const colsWithDays = [];
+                for (let c = 0; c < row.length; c++) {
+                    const cellStr = String(row[c] ?? '').trim();
+                    if (/^(?:[1-9]|[12]\d|3[01])$/.test(cellStr)) {
+                        colsWithDays.push({ colIdx: c, dayNum: parseInt(cellStr, 10) });
+                    }
+                }
+                if (colsWithDays.length > bestDateCols.length && colsWithDays.length >= 14) {
+                    bestDateCols = colsWithDays;
+                    bestDateRowIdx = r;
+                }
+            }
+
+            let periodTitle = '';
+            if (bestDateRowIdx >= 0) {
+                const dateRow = matrix[bestDateRowIdx] || [];
+                for (let c = 0; c < bestDateCols[0].colIdx; c++) {
+                    const txt = String(dateRow[c] ?? '').trim();
+                    if (txt && txt.length >= 3) {
+                        periodTitle = txt;
+                        break;
+                    }
+                }
+            }
+
+            const weekdayRow = (bestDateRowIdx >= 0 && matrix[bestDateRowIdx + 1]) ? matrix[bestDateRowIdx + 1] : [];
+
+            for (let r = 0; r < matrix.length; r++) {
+                const row = matrix[r] || [];
+                let nameColIdx = -1;
+                for (let c = 0; c < row.length; c++) {
+                    if (isTargetNameMatch(row[c], target)) {
+                        nameColIdx = c;
+                        break;
+                    }
+                }
+
+                if (nameColIdx !== -1) {
+                    let extractedDays = [];
+
+                    if (bestDateCols.length >= 14) {
+                        let rolledOverMonth = false;
+                        extractedDays = bestDateCols.map(({ colIdx, dayNum }, idx) => {
+                            if (idx > 0 && dayNum < bestDateCols[idx - 1].dayNum) {
+                                rolledOverMonth = true;
+                            }
+                            const rawWeekday = String(weekdayRow[colIdx] ?? '').trim().toUpperCase();
+                            const weekday = /^(SUN|MON|TUE|WED|THU|FRI|SAT)/i.test(rawWeekday) ? rawWeekday : '';
+
+                            const rawVal = String(row[colIdx] ?? '').replace(/\s+/g, ' ').trim().toUpperCase();
+                            const code = rawVal === '' ? 'OFF' : rawVal;
+                            const dictEntry = appState.shiftDictionary[code];
+                            const gInfo = resolveMonthFromGregorian(dayNum, new Date().getMonth(), new Date().getFullYear(), periodTitle, !rolledOverMonth);
+
+                            return {
+                                day: dayNum,
+                                monthIndex: gInfo.monthIndex,
+                                gregorianLabel: gInfo.label,
+                                weekday: weekday || gInfo.weekdayAr,
+                                dateLabel: `${dayNum}`,
+                                raw: code,
+                                normalized: dictEntry ? dictEntry.type : 'UNKNOWN'
+                            };
+                        });
+                    } else {
+                        let dayCursor = 1;
+                        for (let c = nameColIdx + 1; c < row.length && dayCursor <= 31; c++) {
+                            const rawVal = String(row[c] ?? '').replace(/\s+/g, ' ').trim().toUpperCase();
+                            if (!rawVal) continue;
+                            if (/^05\d{7,8}$/.test(rawVal) || /^(R1|R2|R3|R4|ER|CONSULTANT|REGISTRAR|SHO)$/i.test(rawVal)) continue;
+                            const dictEntry = appState.shiftDictionary[rawVal];
+                            const gInfo = resolveMonthFromGregorian(dayCursor, new Date().getMonth(), new Date().getFullYear(), '', false);
+                            extractedDays.push({
+                                day: dayCursor,
+                                monthIndex: gInfo.monthIndex,
+                                gregorianLabel: gInfo.label,
+                                weekday: gInfo.weekdayAr,
+                                dateLabel: `${dayCursor}`,
+                                raw: rawVal,
+                                normalized: dictEntry ? dictEntry.type : 'UNKNOWN'
+                            });
+                            dayCursor++;
+                        }
+                    }
+
+                    if (extractedDays.length > 0) {
+                        const firstDayLabel = extractedDays[0].gregorianLabel || `يوم ${extractedDays[0].day}`;
+                        const lastDayLabel = extractedDays[extractedDays.length - 1].gregorianLabel || `يوم ${extractedDays[extractedDays.length - 1].day}`;
+                        appState.periodLabel = `${periodTitle ? periodTitle + ' • ' : ''}${firstDayLabel} – ${lastDayLabel} (${extractedDays.length} يوماً)`;
+                        appState.parsedSchedule = extractedDays;
+
+                        syncParsedScheduleToArchiveAuto(true);
+
+                        if (!appState.activeShift.manualOverride) {
+                            const detected = detectRealTimeActiveShiftFromSchedule();
+                            appState.activeShift.code = detected.code;
+                        }
+
+                        saveState();
+                        applyAdaptiveTheme();
+                        updateHUD();
+                        renderTodayTab();
+                        renderParserTab();
+                        renderArchiveTab();
+                        const dutyNote = foundDutyTimes ? ' • وتم ربط أوقات الورديات (Duty Time) تلقائياً' : '';
+                        showParserDiagnostics(
+                            `تم الاستخراج والتحديث التلقائي للأرشيف من (${sourceLabel}) — المطابقة: "${String(row[nameColIdx]).trim()}" • الفترة: ${appState.periodLabel}${dutyNote}`
+                        );
+                        showToast(`تم استخراج جدول ${String(row[nameColIdx]).trim()} ومزامنة الأرشيف السنوي`, 'success');
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        function syncParsedScheduleToArchiveAuto(resetPreviousAutoMonths = false) {
+            if (resetPreviousAutoMonths) {
+                appState.monthlyArchive.forEach(m => {
+                    if (m.autoSyncedFromSchedule) {
+                        m.shifts = 0;
+                        m.D = 0;
+                        m.E = 0;
+                        m.N = 0;
+                        m.autoSyncedFromSchedule = false;
+                    }
+                });
+            }
+
+            const countsByMonth = {};
+            appState.parsedSchedule.forEach(d => {
+                if (!['D', 'E', 'N'].includes(d.normalized)) return;
+                const mIdx = typeof d.monthIndex === 'number' ? d.monthIndex : new Date().getMonth();
+                const mKey = GREGORIAN_MONTH_KEYS[mIdx] || 'Dec';
+                if (!countsByMonth[mKey]) countsByMonth[mKey] = { shifts: 0, D: 0, E: 0, N: 0 };
+                countsByMonth[mKey].shifts += 1;
+                countsByMonth[mKey][d.normalized] += 1;
+            });
+
+            Object.entries(countsByMonth).forEach(([mKey, stats]) => {
+                const mObj = appState.monthlyArchive.find(m => m.key === mKey);
+                if (mObj) {
+                    mObj.shifts = stats.shifts;
+                    mObj.D = stats.D;
+                    mObj.E = stats.E;
+                    mObj.N = stats.N;
+                    mObj.autoSyncedFromSchedule = true;
+                }
+            });
+        }
+
+        function collectCandidateNamesFromMatrix(matrix) {
+            const names = new Set();
+            for (let r = 0; r < matrix.length; r++) {
+                const row = matrix[r] || [];
+                for (let c = 0; c < Math.min(row.length, 6); c++) {
+                    const val = String(row[c] ?? '').replace(/\s+/g, ' ').trim();
+                    if (val.length >= 4 && val.length <= 35 && /^[A-Za-z\u0600-\u06FF.\s-]+$/.test(val)) {
+                        if (!/^(day|date|name|total|shift|off|night|evening|morning|duty|time|tel|phone|intern|block|nov|dec|sun|mon|tue|wed|thu|fri|sat)$/i.test(val)) {
+                            names.add(val);
+                        }
+                    }
+                }
+            }
+            return Array.from(names);
+        }
+
+        function handleScheduleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    let allCandidates = [];
+
+                    for (const sheetName of workbook.SheetNames) {
+                        const sheet = workbook.Sheets[sheetName];
+                        const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+                        if (extractRayanFromMatrix(matrix, `${file.name} (${sheetName})`)) {
+                            event.target.value = '';
+                            return;
+                        }
+                        allCandidates = allCandidates.concat(collectCandidateNamesFromMatrix(matrix));
+                    }
+
+                    const uniqueCandidates = Array.from(new Set(allCandidates));
+                    showParserDiagnostics(
+                        `لم يتم العثور على "${appState.staffName}" في (${file.name}). اختر الاسم الصحيح من الأسماء المكتشفة في الملف:`,
+                        uniqueCandidates
+                    );
+                    showToast(`لم يتم العثور على "${appState.staffName}" — اختر الاسم من المقترحات`, 'warning');
+                } catch (err) {
+                    showToast('تعذّرت قراءة الملف، تأكد من صيغة Excel أو CSV', 'warning');
+                }
+                event.target.value = '';
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function parseRawScheduleText() {
+            const txt = document.getElementById('raw-schedule-text').value.trim();
+            if (!txt) return;
+            const lines = txt.split(/\r?\n/).filter(l => l.trim() !== '');
+            const matrix = lines.map(line => line.split(/[\t|,;]+|\s{2,}/).map(cell => cell.trim()));
+
+            if (!extractRayanFromMatrix(matrix, 'النص الملصوق')) {
+                const singleLineTokens = txt.split(/[\s|,;\t]+/).filter(Boolean);
+                extractRayanFromMatrix([[appState.staffName, ...singleLineTokens]], 'النص الملصوق');
+            }
+        }
+
+        async function parseSheetLink() {
+            let link = document.getElementById('sheet-link-input').value.trim();
+            if (!link) return;
+
+            const gSheetMatch = link.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+            if (gSheetMatch) {
+                const sheetId = gSheetMatch[1];
+                const gidMatch = link.match(/gid=(\d+)/);
+                const gidParam = gidMatch ? `&gid=${gidMatch[1]}` : '';
+                link = `https://docs.google.com/spreadsheets/d/${sheetId}/export?format=csv${gidParam}`;
+            }
+
+            showToast('جاري جلب وتحليل بيانات الرابط...', 'info');
+            try {
+                const res = await fetch(link);
+                if (!res.ok) throw new Error('HTTP error');
+                const csvText = await res.text();
+                const workbook = XLSX.read(csvText, { type: 'string' });
+                for (const sheetName of workbook.SheetNames) {
+                    const matrix = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { header: 1, defval: '' });
+                    if (extractRayanFromMatrix(matrix, 'رابط Google Sheets')) return;
+                }
+                showToast(`تم جلب الرابط ولكن لم يُعثر على "${appState.staffName}"`, 'warning');
+            } catch (err) {
+                showToast('تعذّر الوصول المباشر للرابط (تأكد من أن الرابط عام "Anyone with link") أو ارفع الملف مباشرة.', 'warning');
+            }
+        }
+
+        // --- 12. TAB 5: FATIGUE ANALYZER & WHAT-IF SWAP SIMULATOR ---
+        function analyzeScheduleMetrics(scheduleArr) {
+            let maxNightStreak = 0, curNight = 0, shortTurnarounds = 0, weekendShifts = 0, totalWork = 0;
+
+            scheduleArr.forEach((d, i) => {
+                if (d.normalized !== 'OFF') totalWork++;
+                if (d.normalized === 'N') {
+                    curNight++;
+                    if (curNight > maxNightStreak) maxNightStreak = curNight;
+                } else {
+                    curNight = 0;
+                }
+                if (i > 0 && scheduleArr[i - 1].normalized === 'N' && d.normalized === 'D') {
+                    shortTurnarounds++;
+                }
+                if ((i % 7 === 5 || i % 7 === 6) && d.normalized !== 'OFF') {
+                    weekendShifts++;
+                }
+            });
+
+            const fatigueScore = Math.min(100, Math.round(totalWork * 2.5 + maxNightStreak * 12 + shortTurnarounds * 20));
+            return { totalWork, maxNightStreak, shortTurnarounds, weekendShifts, fatigueScore };
+        }
+
+        function renderFatigueTab() {
+            const stats = analyzeScheduleMetrics(appState.parsedSchedule);
+            const kpiBox = document.getElementById('fatigue-kpi-cards');
+            kpiBox.innerHTML = `
+                <div class="bg-white dark:bg-night-900 p-4 rounded-2xl border border-slate-200 dark:border-night-800">
+                    <div class="text-xs text-slate-500">مؤشر الإرهاق الشهري</div>
+                    <div class="text-2xl font-extrabold font-mono mt-1 ${stats.fatigueScore > 65 ? 'text-rose-500' : 'text-teal-500'}">${stats.fatigueScore}/100</div>
+                </div>
+                <div class="bg-white dark:bg-night-900 p-4 rounded-2xl border border-slate-200 dark:border-night-800">
+                    <div class="text-xs text-slate-500">أطول سلسلة ليلي متتالية</div>
+                    <div class="text-2xl font-extrabold font-mono mt-1 text-indigo-500">${stats.maxNightStreak} ليالٍ</div>
+                </div>
+                <div class="bg-white dark:bg-night-900 p-4 rounded-2xl border border-slate-200 dark:border-night-800">
+                    <div class="text-xs text-slate-500">فترات راحة قصيرة (N→D)</div>
+                    <div class="text-2xl font-extrabold font-mono mt-1 ${stats.shortTurnarounds > 0 ? 'text-amber-500' : 'text-emerald-500'}">${stats.shortTurnarounds}</div>
+                </div>
+                <div class="bg-white dark:bg-night-900 p-4 rounded-2xl border border-slate-200 dark:border-night-800">
+                    <div class="text-xs text-slate-500">مناوبات نهاية الأسبوع</div>
+                    <div class="text-2xl font-extrabold font-mono mt-1">${stats.weekendShifts} شفت</div>
+                </div>
+            `;
+
+            const fromSel = document.getElementById('swap-from-day');
+            const toSel = document.getElementById('swap-to-day');
+            const workDays = appState.parsedSchedule.filter(d => d.normalized !== 'OFF');
+            const offDays = appState.parsedSchedule.filter(d => d.normalized === 'OFF');
+
+            fromSel.innerHTML = workDays.length
+                ? workDays.map(d => `<option value="${d.day}">${d.gregorianLabel || 'يوم ' + d.day} (${d.weekday || ''}) — ${d.raw}</option>`).join('')
+                : '<option value="1">لا توجد ورديات عمل</option>';
+            toSel.innerHTML = offDays.length
+                ? offDays.map(d => `<option value="${d.day}">${d.gregorianLabel || 'يوم ' + d.day} (${d.weekday || ''}) — راحة (OFF)</option>`).join('')
+                : '<option value="2">لا توجد أيام راحة</option>';
+
+            runSwapSimulation();
+        }
+
+        function runSwapSimulation() {
+            const fromDay = parseInt(document.getElementById('swap-from-day').value, 10);
+            const toDay = parseInt(document.getElementById('swap-to-day').value, 10);
+
+            const beforeMetrics = analyzeScheduleMetrics(appState.parsedSchedule);
+            const simulatedArr = JSON.parse(JSON.stringify(appState.parsedSchedule));
+            const idxA = simulatedArr.findIndex(d => d.day === fromDay);
+            const idxB = simulatedArr.findIndex(d => d.day === toDay);
+
+            if (idxA !== -1 && idxB !== -1) {
+                const temp = { raw: simulatedArr[idxA].raw, normalized: simulatedArr[idxA].normalized };
+                simulatedArr[idxA].raw = simulatedArr[idxB].raw;
+                simulatedArr[idxA].normalized = simulatedArr[idxB].normalized;
+                simulatedArr[idxB].raw = temp.raw;
+                simulatedArr[idxB].normalized = temp.normalized;
+            }
+
+            const afterMetrics = analyzeScheduleMetrics(simulatedArr);
+            const diff = beforeMetrics.fatigueScore - afterMetrics.fatigueScore;
+            const verdict = document.getElementById('swap-verdict-badge');
+
+            if (diff > 0) {
+                verdict.className = 'px-3 py-1 rounded-xl text-xs font-extrabold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300';
+                verdict.textContent = `تبديل مجدٍ: يخفض مؤشر الإرهاق بمقدار ${diff} نقاط`;
+            } else if (diff === 0) {
+                verdict.className = 'px-3 py-1 rounded-xl text-xs font-extrabold bg-sky-500/15 text-sky-700 dark:text-sky-300';
+                verdict.textContent = `تبديل متوازن: يحافظ على نفس مستوى الإرهاق`;
+            } else {
+                verdict.className = 'px-3 py-1 rounded-xl text-xs font-extrabold bg-rose-500/15 text-rose-700 dark:text-rose-300';
+                verdict.textContent = `تنبيه: هذا التبديل يرفع العبء (+${Math.abs(diff)} نقاط)`;
+            }
+
+            document.getElementById('swap-comparison-grid').innerHTML = `
+                <div class="p-3.5 rounded-xl border border-slate-200 dark:border-night-700 bg-slate-50 dark:bg-night-800/60 text-xs space-y-1.5">
+                    <div class="font-extrabold text-slate-500">قبل التبديل (الوضع الحالي)</div>
+                    <div>مؤشر الإرهاق: <strong class="font-mono">${beforeMetrics.fatigueScore}/100</strong></div>
+                    <div>أطول سلسلة ليلي: <strong>${beforeMetrics.maxNightStreak} ليالٍ</strong></div>
+                </div>
+                <div class="p-3.5 rounded-xl border border-teal-500/40 bg-teal-500/5 text-xs space-y-1.5">
+                    <div class="font-extrabold text-teal-600 dark:text-teal-400">بعد التبديل المقترح</div>
+                    <div>مؤشر الإرهاق: <strong class="font-mono">${afterMetrics.fatigueScore}/100</strong></div>
+                    <div>أطول سلسلة ليلي: <strong>${afterMetrics.maxNightStreak} ليالٍ</strong></div>
+                </div>
+            `;
+
+            const shiftObj = appState.parsedSchedule.find(d => d.day === fromDay);
+            const targetObj = appState.parsedSchedule.find(d => d.day === toDay);
+            const shiftType = shiftObj ? shiftObj.raw : 'N';
+            const fromLabel = shiftObj ? (shiftObj.gregorianLabel || `يوم ${fromDay}`) : `يوم ${fromDay}`;
+            const toLabel = targetObj ? (targetObj.gregorianLabel || `يوم ${toDay}`) : `يوم ${toDay}`;
+
+            document.getElementById('swap-generated-message').textContent =
+                `السلام عليكم دكتور، أتمنى أن تكون بخير. هل يناسبك تبديل مناوبتي (${shiftType}) في ${fromLabel} مقابل ${toLabel}؟ شاكر ومقدّر تعاونك مقدماً.`;
+        }
+
+        function applySimulatedSwap() {
+            const fromDay = parseInt(document.getElementById('swap-from-day').value, 10);
+            const toDay = parseInt(document.getElementById('swap-to-day').value, 10);
+            const idxA = appState.parsedSchedule.findIndex(d => d.day === fromDay);
+            const idxB = appState.parsedSchedule.findIndex(d => d.day === toDay);
+            if (idxA !== -1 && idxB !== -1) {
+                const temp = { raw: appState.parsedSchedule[idxA].raw, normalized: appState.parsedSchedule[idxA].normalized };
+                appState.parsedSchedule[idxA].raw = appState.parsedSchedule[idxB].raw;
+                appState.parsedSchedule[idxA].normalized = appState.parsedSchedule[idxB].normalized;
+                appState.parsedSchedule[idxB].raw = temp.raw;
+                appState.parsedSchedule[idxB].normalized = temp.normalized;
+                syncParsedScheduleToArchiveAuto(true);
+                saveState();
+                renderFatigueTab();
+                renderArchiveTab();
+                showToast('تم اعتماد التبديل في الجدول الشهري', 'success');
+            }
+        }
+
+        function copySwapMessage() {
+            copyToClipboard(document.getElementById('swap-generated-message').textContent);
+            showToast('تم نسخ رسالة التبديل للزميل', 'success');
+        }
+
+        // --- 13. TAB 6: MONTHLY ARCHIVE & ANNUAL ANALYTICS (TODAY-SYNCED) ---
+        function calcMonthHours(m) {
+            return (m.D * appState.shiftHours.D) + (m.E * appState.shiftHours.E) + (m.N * appState.shiftHours.N) + (m.overtime || 0);
+        }
+
+        function renderArchiveTab() {
+            const syncLabel = document.getElementById('archive-sync-date-label');
+            if (syncLabel) {
+                syncLabel.textContent = formatGregorianShortDate(new Date());
+            }
+
+            document.getElementById('hours-D').value = appState.shiftHours.D;
+            document.getElementById('hours-E').value = appState.shiftHours.E;
+            document.getElementById('hours-N').value = appState.shiftHours.N;
+
+            if (document.getElementById('duty-range-D')) {
+                document.getElementById('duty-range-D').textContent = `${appState.dutyTimes.D.start}-${appState.dutyTimes.D.end}`;
+                document.getElementById('duty-range-E').textContent = `${appState.dutyTimes.E.start}-${appState.dutyTimes.E.end}`;
+                document.getElementById('duty-range-N').textContent = `${appState.dutyTimes.N.start}-${appState.dutyTimes.N.end}`;
+            }
+
+            let totalShifts = 0, totalHours = 0, totalPatients = 0, busiestMonth = appState.monthlyArchive[0];
+            appState.monthlyArchive.forEach(m => {
+                const hrs = calcMonthHours(m);
+                totalShifts += m.shifts;
+                totalHours += hrs;
+                totalPatients += m.patients;
+                if (m.patients > busiestMonth.patients || (m.patients === busiestMonth.patients && m.shifts > busiestMonth.shifts)) busiestMonth = m;
+            });
+
+            const avgPPH = totalHours ? (totalPatients / totalHours).toFixed(2) : '0.00';
+
+            document.getElementById('annual-kpi-grid').innerHTML = `
+                <div class="bg-white dark:bg-night-900 p-4 rounded-2xl border border-slate-200 dark:border-night-800">
+                    <div class="text-xs text-slate-500">إجمالي الشفتات السنوي</div>
+                    <div class="text-2xl font-extrabold font-mono mt-1 text-teal-500">${totalShifts}</div>
+                </div>
+                <div class="bg-white dark:bg-night-900 p-4 rounded-2xl border border-slate-200 dark:border-night-800">
+                    <div class="text-xs text-slate-500">إجمالي الساعات الفعلية</div>
+                    <div class="text-2xl font-extrabold font-mono mt-1 text-indigo-500">${totalHours} س</div>
+                </div>
+                <div class="bg-white dark:bg-night-900 p-4 rounded-2xl border border-slate-200 dark:border-night-800">
+                    <div class="text-xs text-slate-500">حصاد المرضى السنوي</div>
+                    <div class="text-2xl font-extrabold font-mono mt-1 text-emerald-500">${totalPatients}</div>
+                </div>
+                <div class="bg-white dark:bg-night-900 p-4 rounded-2xl border border-slate-200 dark:border-night-800">
+                    <div class="text-xs text-slate-500">متوسط PPH / الأكثر ازدحاماً</div>
+                    <div class="text-lg font-extrabold font-mono mt-1">${avgPPH} • ${totalShifts ? busiestMonth.name : 'لا يوجد'}</div>
+                </div>
+            `;
+
+            const maxVal = Math.max(...appState.monthlyArchive.map(m => Math.max(m.patients, m.shifts * 10)), 1);
+            const chart = document.getElementById('annual-touch-chart');
+            const currentMIdx = new Date().getMonth();
+
+            chart.innerHTML = appState.monthlyArchive.map((m, idx) => {
+                const metricVal = Math.max(m.patients, m.shifts * 10);
+                const hPct = m.shifts > 0 || m.patients > 0 ? Math.max(14, Math.round((metricVal / maxVal) * 100)) : 6;
+                const isCurrentM = idx === currentMIdx;
+                return `
+                    <div data-month-idx="${idx}" onmouseenter="inspectMonth(${idx})" onclick="inspectMonth(${idx})" class="chart-bar-col flex flex-col items-center justify-end h-full cursor-pointer group">
+                        <div class="w-full rounded-t-lg ${isCurrentM ? 'bg-gradient-to-t from-teal-500 to-cyan-300 ring-2 ring-teal-400/50' : 'bg-gradient-to-t from-teal-600/80 to-emerald-400/80'} group-hover:from-indigo-500 group-hover:to-teal-400 transition-all" style="height: ${hPct}%"></div>
+                        <span class="text-[10px] font-bold mt-1.5 ${isCurrentM ? 'text-teal-500 font-extrabold' : 'text-slate-500 dark:text-slate-400'}">${m.name.slice(0, 3)}</span>
+                    </div>
+                `;
+            }).join('');
+
+            chart.ontouchmove = function(e) {
+                const touch = e.touches[0];
+                const el = document.elementFromPoint(touch.clientX, touch.clientY);
+                const col = el ? el.closest('.chart-bar-col') : null;
+                if (col && col.dataset.monthIdx) {
+                    inspectMonth(parseInt(col.dataset.monthIdx, 10));
+                }
+            };
+
+            inspectMonth(currentMIdx);
+
+            const selA = document.getElementById('compare-month-a');
+            const selB = document.getElementById('compare-month-b');
+            const opts = appState.monthlyArchive.map((m, i) => `<option value="${i}">${m.name}</option>`).join('');
+            selA.innerHTML = opts;
+            selB.innerHTML = opts;
+            selA.value = currentMIdx;
+            selB.value = (currentMIdx + 11) % 12;
+            renderMonthComparison();
+        }
+
+        function inspectMonth(idx) {
+            const m = appState.monthlyArchive[idx];
+            if (!m) return;
+            const hrs = calcMonthHours(m);
+            const pph = hrs ? (m.patients / hrs).toFixed(2) : '0.00';
+            document.getElementById('scrub-month-name').textContent = `شهر ${m.name}`;
+            document.getElementById('scrub-month-details').textContent =
+                `${m.shifts} شفت (D:${m.D} | E:${m.E} | N:${m.N}) • ${hrs} ساعة • ${m.patients} مريض • PPH ${pph}`;
+        }
+
+        function renderMonthComparison() {
+            const mA = appState.monthlyArchive[parseInt(document.getElementById('compare-month-a').value, 10)];
+            const mB = appState.monthlyArchive[parseInt(document.getElementById('compare-month-b').value, 10)];
+            if (!mA || !mB) return;
+
+            const renderCard = (m) => {
+                const hrs = calcMonthHours(m);
+                const pph = hrs ? (m.patients / hrs).toFixed(2) : '0.00';
+                return `
+                    <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-night-800 border border-slate-200 dark:border-night-700 space-y-1">
+                        <div class="font-extrabold text-sm text-teal-600 dark:text-teal-400">${m.name}</div>
+                        <div>عدد الشفتات: <strong>${m.shifts}</strong> (D:${m.D} | E:${m.E} | N:${m.N})</div>
+                        <div>إجمالي الساعات: <strong>${hrs} ساعة</strong></div>
+                        <div>عدد المرضى: <strong>${m.patients} مريض</strong> (PPH ${pph})</div>
+                    </div>
+                `;
+            };
+            document.getElementById('month-comparison-result').innerHTML = renderCard(mA) + renderCard(mB);
+        }
+
+        function updateShiftHoursRule(type, val) {
+            appState.shiftHours[type] = Math.max(1, parseFloat(val) || 8);
+            if (appState.dutyTimes[type]) appState.dutyTimes[type].hours = appState.shiftHours[type];
+            saveState();
+            renderArchiveTab();
+            showToast('تم تحديث قاعدة ساعات الوردية', 'success');
+        }
+
+        function archiveCurrentMonth() {
+            const mIdx = new Date().getMonth();
+            const targetMonth = appState.monthlyArchive[mIdx];
+            syncParsedScheduleToArchiveAuto(true);
+            targetMonth.patients += appState.activeShift.patientsCount;
+            saveState();
+            renderArchiveTab();
+            showToast(`تم حفظ وإقفال سجل شهر ${targetMonth.name} في الأرشيف السنوي`, 'success');
+        }
+
+        // --- END-OF-SHIFT WRAP-UP & EXPORT ---
+        function openWrapUpModal() {
+            const code = appState.activeShift.code || 'N';
+            const dt = code === 'OFF' ? { label: 'يوم راحة (OFF)' } : (appState.dutyTimes[code] || appState.dutyTimes['N']);
+            openModal(`ملخص إغلاق الوردية (${dt.label})`, `
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between p-3 rounded-xl bg-slate-100 dark:bg-night-800">
+                        <span class="font-bold">تأكيد عدد مرضى الشفت النهائي:</span>
+                        <div class="flex items-center gap-2">
+                            <button onclick="adjustPatientCount(-1); document.getElementById('wrap-count').textContent=appState.activeShift.patientsCount" class="w-8 h-8 rounded-lg bg-white dark:bg-night-900 font-bold">-</button>
+                            <span id="wrap-count" class="font-mono text-lg font-extrabold">${appState.activeShift.patientsCount}</span>
+                            <button onclick="adjustPatientCount(1); document.getElementById('wrap-count').textContent=appState.activeShift.patientsCount" class="w-8 h-8 rounded-lg bg-teal-600 text-white font-bold">+</button>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="font-bold block mb-1">مستوى ضغط الشفت:</label>
+                        <select id="wrap-stress" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-night-800">
+                            <option value="هادئ">هادئ</option>
+                            <option value="متوسط" selected>متوسط</option>
+                            <option value="مرتفع جداً">مرتفع جداً</option>
+                        </select>
+                    </div>
+                    <button onclick="finalizeShiftWrapUp()" class="w-full py-2.5 rounded-xl bg-indigo-600 text-white font-extrabold">اعتماد وحفظ الشفت في السجل</button>
+                </div>
+            `);
+        }
+
+        function finalizeShiftWrapUp() {
+            const mIdx = new Date().getMonth();
+            const currentM = appState.monthlyArchive[mIdx];
+            currentM.patients += appState.activeShift.patientsCount;
+            if (!currentM.autoSyncedFromSchedule && ['D', 'E', 'N'].includes(appState.activeShift.code)) {
+                currentM.shifts += 1;
+                currentM[appState.activeShift.code] = (currentM[appState.activeShift.code] || 0) + 1;
+            }
+            appState.activeShift.patientsCount = 0;
+            appState.shiftProcedures = [];
+            saveState();
+            closeModal();
+            updateHUD();
+            renderProceduresTab();
+            renderArchiveTab();
+            showToast(`تم حفظ حصيلة الوردية في أرشيف ${currentM.name} بنجاح`, 'success');
+        }
+
+        function exportReport(format) {
+            if (format === 'json') {
+                downloadFile(`shift_orchestrator_${appState.staffName}.json`, JSON.stringify(appState, null, 2), 'application/json');
+            } else {
+                const rows = [['Month', 'Shifts', 'Day', 'Evening', 'Night', 'Hours', 'Patients']];
+                appState.monthlyArchive.forEach(m => rows.push([m.name, m.shifts, m.D, m.E, m.N, calcMonthHours(m), m.patients]));
+                const csv = '\uFEFF' + rows.map(r => r.join(',')).join('\n');
+                downloadFile(`shift_report_${appState.staffName}.csv`, csv, 'text/csv;charset=utf-8;');
+            }
+            showToast(`تم تصدير التقرير بصيغة ${format.toUpperCase()}`, 'success');
+        }
+
+        function exportFullEventsSummary() {
+            const now = new Date();
+            const exportDateFull = formatGregorianFullDate(now);
+            const exportTime = now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+            const fileDateStamp = now.toISOString().slice(0, 10);
+
+            let totalShifts = 0, totalHours = 0, totalPatients = 0;
+            const activeMonthsRows = appState.monthlyArchive.map(m => {
+                const hrs = calcMonthHours(m);
+                totalShifts += m.shifts;
+                totalHours += hrs;
+                totalPatients += m.patients;
+                if (m.shifts === 0 && m.patients === 0) return '';
+                const pph = hrs ? (m.patients / hrs).toFixed(2) : '0.00';
+                return `<tr>
+                    <td>${m.name}</td>
+                    <td>${m.shifts}</td>
+                    <td>${m.D}</td>
+                    <td>${m.E}</td>
+                    <td>${m.N}</td>
+                    <td>${hrs} س</td>
+                    <td>${m.patients}</td>
+                    <td>${pph}</td>
+                </tr>`;
+            }).filter(Boolean).join('');
+
+            const proceduresRows = appState.procedureCatalog.map(proc => {
+                const cnt = appState.annualProcedureCounts[proc.id] || 0;
+                return `<tr><td>${proc.icon} ${proc.name}</td><td><strong>${cnt}</strong></td></tr>`;
+            }).join('');
+
+            const shiftProcsList = appState.shiftProcedures.length
+                ? appState.shiftProcedures.map(p => `<li>${p.name} — الساعة ${p.time} (شفت ${p.shift})</li>`).join('')
+                : '<li>لا توجد إجراءات مسجلة في الوردية الحالية</li>';
+
+            const activeBedsList = appState.beds.filter(b => (b.note && b.note.trim()) || (b.tag && b.tag.trim()));
+            const bedsHtml = activeBedsList.length
+                ? activeBedsList.map(b => `<li><strong>${b.name}</strong> [${b.tag || 'عام'}]: ${b.note || 'بدون ملاحظة'} ${b.alert ? `(${b.alert})` : ''}</li>`).join('')
+                : '<li>جميع الأسرة شاغرة حالياً</li>';
+
+            const archivedBedsHtml = appState.archivedBedLogs.length
+                ? appState.archivedBedLogs.map(log => `<li><strong>${log.savedAt}</strong> (شفت ${log.shiftCode}) — عدد المرضى: ${log.patientsCount} • أسرة مسجلة: ${log.bedsSnapshot.length}</li>`).join('')
+                : '<li>لا توجد سجلات أسرة مؤرشفة سابقة حتى الآن</li>';
+
+            const familyHtml = appState.familyEvents.length
+                ? appState.familyEvents.map(ev => `<li><strong>${ev.title}</strong> (${ev.time}) — ${ev.status || (ev.shiftConflict ? 'يتعارض مع الوردية' : 'متاح')}</li>`).join('')
+                : '<li>لا توجد التزامات عائلية أو منزلية مسجلة</li>';
+
+            const tasksHtml = appState.tasks.length
+                ? appState.tasks.map(t => `<li>[${t.done ? '✓' : ' '}] <strong>${t.title}</strong> (${t.type})</li>`).join('')
+                : '<li>لا توجد مهام مسجلة</li>';
+
+            const reportHtml = `<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>ملخص الأحداث والعمليات الشامل - ${appState.staffName}</title>
+<style>
+    body { font-family: 'Segoe UI', Tahoma, Arial, sans-serif; background: #f8fafc; color: #0f172a; padding: 24px; line-height: 1.6; }
+    .container { max-width: 900px; margin: 0 auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 28px; box-shadow: 0 4px 20px rgba(0,0,0,0.05); }
+    .header { border-bottom: 2px solid #0d9488; padding-bottom: 16px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .header h1 { margin: 0; font-size: 22px; color: #0f172a; }
+    .meta { font-size: 13px; color: #475569; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 24px; }
+    .kpi { background: #f1f5f9; border-radius: 12px; padding: 14px; border-right: 4px solid #0d9488; }
+    .kpi-title { font-size: 12px; color: #64748b; }
+    .kpi-val { font-size: 22px; font-weight: bold; color: #0f172a; margin-top: 4px; }
+    h2 { font-size: 16px; color: #0d9488; border-bottom: 1px solid #e2e8f0; padding-bottom: 6px; margin-top: 24px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+    th, td { border: 1px solid #cbd5e1; padding: 8px 10px; text-align: center; }
+    th { background: #0f172a; color: #ffffff; }
+    ul { margin: 8px 0; padding-right: 20px; font-size: 13px; }
+    li { margin-bottom: 5px; }
+    .footer { margin-top: 28px; padding-top: 12px; border-top: 1px solid #e2e8f0; font-size: 12px; color: #64748b; text-align: center; }
+</style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <div>
+            <h1>التقرير الشامل لأهم الأحداث والعمليات السريرية</h1>
+            <div class="meta">المناوب: <strong>${appState.staffName}</strong> • الفترة: ${appState.periodLabel || 'السنة الحالية'}</div>
+        </div>
+        <div class="meta">
+            <div>تاريخ التصدير: <strong>${exportDateFull}</strong></div>
+            <div>وقت التصدير: <strong>${exportTime}</strong></div>
+        </div>
+    </div>
+
+    <div class="kpis">
+        <div class="kpi"><div class="kpi-title">إجمالي الشفتات المسجلة</div><div class="kpi-val">${totalShifts} شفت</div></div>
+        <div class="kpi"><div class="kpi-title">إجمالي الساعات الفعلية</div><div class="kpi-val">${totalHours} ساعة</div></div>
+        <div class="kpi"><div class="kpi-title">إجمالي المرضى (حتى اليوم)</div><div class="kpi-val">${totalPatients + appState.activeShift.patientsCount} مريض</div></div>
+        <div class="kpi"><div class="kpi-title">إجمالي الإجراءات الطبية</div><div class="kpi-val">${Object.values(appState.annualProcedureCounts).reduce((a, b) => a + b, 0)} إجراء</div></div>
+    </div>
+
+    <h2>1. ملخص الشفتات والساعات والمرضى حسب الأشهر</h2>
+    <table>
+        <thead>
+            <tr><th>الشهر</th><th>إجمالي الشفتات</th><th>صباحي (D/M)</th><th>مسائي (E)</th><th>ليلي (N)</th><th>الساعات</th><th>المرضى</th><th>معدل PPH</th></tr>
+        </thead>
+        <tbody>
+            ${activeMonthsRows || '<tr><td colspan="8">لا توجد بيانات أشهر مسجلة حتى تاريخ التصدير</td></tr>'}
+        </tbody>
+    </table>
+
+    <h2>2. الحصيلة التراكمية للإجراءات الطبية المسجلة</h2>
+    <table>
+        <thead><tr><th>الإجراء الطبي</th><th>العدد التراكمي</th></tr></thead>
+        <tbody>${proceduresRows}</tbody>
+    </table>
+
+    <h2>3. سجل إجراءات الوردية الحالية</h2>
+    <ul>${shiftProcsList}</ul>
+
+    <h2>4. حالة الأسرة النشطة وسجل الأرشيف السريري</h2>
+    <p style="font-size:13px;font-weight:bold;margin-bottom:4px;">الأسرة النشطة حالياً:</p>
+    <ul>${bedsHtml}</ul>
+    <p style="font-size:13px;font-weight:bold;margin-bottom:4px;">سجل الورديات المحفوظة تلقائياً:</p>
+    <ul>${archivedBedsHtml}</ul>
+
+    <h2>5. التزامات الأسرة والمنزل والمهام المسجلة</h2>
+    <p style="font-size:13px;font-weight:bold;margin-bottom:4px;">منسّق الأسرة والمنزل:</p>
+    <ul>${familyHtml}</ul>
+    <p style="font-size:13px;font-weight:bold;margin-bottom:4px;">المهام والتذكيرات:</p>
+    <ul>${tasksHtml}</ul>
+
+    <div class="footer">تم توليد هذا التقرير تلقائياً من نظام منسّق الورديات الذكي (Smart Shift & Operations Orchestrator) بتاريخ ${exportDateFull}</div>
+</div>
+</body>
+</html>`;
+
+            downloadFile(`Events_Summary_${appState.staffName.replace(/\s+/g, '_')}_${fileDateStamp}.html`, reportHtml, 'text/html;charset=utf-8;');
+            showToast(`تم تصدير ملف ملخص الأحداث الشامل حتى ${exportDateFull}`, 'success');
+        }
+
+        // --- UTILITIES ---
+        function openModal(title, htmlBody) {
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-body').innerHTML = htmlBody;
+            document.getElementById('app-modal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('app-modal').classList.add('hidden');
+        }
+
+        function showToast(msg, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            const bg = type === 'success' ? 'bg-emerald-600' : type === 'warning' ? 'bg-amber-600' : 'bg-slate-800';
+            el.className = `${bg} text-white px-4 py-2.5 rounded-xl shadow-lg text-xs font-bold transition-all`;
+            el.textContent = msg;
+            container.appendChild(el);
+            setTimeout(() => el.remove(), 3500);
+        }
+
+        function copyToClipboard(text) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+        }
+
+        // --- 14. INITIALIZE ON LOAD ---
+        window.onload = function() {
+            initEmbeddedPWA();
+            syncParsedScheduleToArchiveAuto(true);
+            document.getElementById('header-today-date').textContent = formatGregorianFullDate(new Date());
+            applyAdaptiveTheme();
+            checkShiftAutoSaveAndResetCycle();
+            setInterval(() => {
+                updateHUD();
+                applyAdaptiveTheme();
+            }, 15000);
+            setInterval(checkShiftAutoSaveAndResetCycle, 60000);
+            updateHUD();
+            renderTodayTab();
+            renderBedsGrid();
+            renderProceduresTab();
+            renderArchiveTab();
+            switchTab('today');
+            initWelcomeSplash();
+        };
+    </script>
+</body>
+</html>

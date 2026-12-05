@@ -25,7 +25,7 @@
                 extend: {
                     fontFamily: {
                         sans: ['Cairo', 'sans-serif'],
-                        mono: ['JetBrains Mono', 'monospace'],
+                        mono: ['JetBrains+Mono', 'monospace'],
                     },
                     colors: {
                         night: {
@@ -169,7 +169,7 @@
                             </span>
                         </div>
                         <p class="text-xs text-slate-500 dark:text-slate-400">
-                            المناوب: <span class="font-bold text-teal-600 dark:text-teal-400" id="header-staff-name">Rayan Khan</span> • <span id="header-today-date"></span>
+                            المناوب: <span class="font-bold text-teal-600 dark:text-teal-400" id="header-staff-name">Rayan Khan</span> • <span id="header-today-date"></span> • <span id="header-live-clock" class="font-mono font-bold text-slate-700 dark:text-slate-200"></span>
                         </p>
                     </div>
                 </div>
@@ -479,10 +479,10 @@
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-                    <label class="cursor-pointer flex flex-col items-center justify-center p-4 rounded-2xl border-2 border-dashed border-teal-500/50 bg-teal-500/5 hover:bg-teal-500/10 transition text-center">
+                    <label for="schedule-file-input" class="cursor-pointer flex flex-col items-center justify-center p-4 rounded-2xl border-2 border-dashed border-teal-500/50 bg-teal-500/5 hover:bg-teal-500/10 transition text-center">
                         <span class="text-sm font-extrabold text-teal-700 dark:text-teal-300">رفع ملف Excel / CSV</span>
                         <span class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">يدعم .xlsx, .xls, .csv مباشرة</span>
-                        <input type="file" accept=".xlsx,.xls,.csv,.txt" onchange="handleScheduleFileUpload(event)" class="hidden">
+                        <input id="schedule-file-input" type="file" accept=".xlsx,.xls,.csv,.txt" onchange="handleScheduleFileUpload(event)" class="sr-only">
                     </label>
 
                     <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-night-800 border border-slate-200 dark:border-night-700 flex flex-col justify-between">
@@ -522,8 +522,18 @@
 
                 <div>
                     <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                        <h3 class="text-xs font-extrabold">الجدول المستخرج لـ (<span id="parsed-owner-label">Rayan Khan</span>) — <span id="parsed-period-badge" class="text-teal-600 dark:text-teal-400">31 يوماً</span> (اضغط على أي يوم للتعديل):</h3>
-                        <button onclick="resetScheduleToEmpty31()" class="text-xs text-rose-500 font-bold hover:underline">تصفير الجدول (31 يوم)</button>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h3 class="text-xs font-extrabold">الجدول المستخرج لـ (<span id="parsed-owner-label">Rayan Khan</span>) — <span id="parsed-period-badge" class="text-teal-600 dark:text-teal-400">31 يوماً</span>:</h3>
+                            <span id="parsed-shift-breakdown-badges" class="flex flex-wrap items-center gap-1 text-[10px] font-bold"></span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <select id="parsed-filter-mode" onchange="renderParserTab()" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-night-800 border border-slate-300 dark:border-night-700 font-bold">
+                                <option value="ALL">الجدول الكامل (بأيام الأوف)</option>
+                                <option value="WORK">مناوبات العمل فقط (D/E/N)</option>
+                                <option value="OFF">أيام الأوف والراحة فقط (OFF)</option>
+                            </select>
+                            <button onclick="resetScheduleToEmpty31()" class="text-xs text-rose-500 font-bold hover:underline">تصفير الجدول (31 يوم)</button>
+                        </div>
                     </div>
                     <div id="parsed-schedule-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2"></div>
                 </div>
@@ -1226,7 +1236,7 @@
 
             if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.protocol === 'http:')) {
                 const swCode = `
-                    const CACHE_NAME = 'smart-shift-orchestrator-v10';
+                    const CACHE_NAME = 'smart-shift-orchestrator-v12';
                     self.addEventListener('install', (e) => {
                         self.skipWaiting();
                     });
@@ -1292,6 +1302,13 @@
             return `${d} ${m} ${y}`;
         }
 
+        function formatLiveTime24(dateObj = new Date()) {
+            const hh = String(dateObj.getHours()).padStart(2, '0');
+            const mm = String(dateObj.getMinutes()).padStart(2, '0');
+            const ss = String(dateObj.getSeconds()).padStart(2, '0');
+            return `${hh}:${mm}:${ss}`;
+        }
+
         function resolveMonthFromGregorian(dayNum, baseMonthIdx, year, periodHint = '', isBeforeRollover = false) {
             let mIdx = baseMonthIdx;
             const hintUpper = String(periodHint || '').toUpperCase();
@@ -1322,6 +1339,14 @@
         const SPLASH_DURATION_MS = 10000;
         let splashRemainingMs = SPLASH_DURATION_MS;
         let splashPaused = false;
+
+        function findScheduleEntryForDate(dateObj) {
+            const targetDay = dateObj.getDate();
+            const targetMonth = dateObj.getMonth();
+            const exact = appState.parsedSchedule.find(d => d.day === targetDay && d.monthIndex === targetMonth);
+            if (exact) return exact;
+            return appState.parsedSchedule.find(d => d.day === targetDay) || null;
+        }
 
         function getTodayAndNextShiftInfo() {
             const now = new Date();
@@ -1373,7 +1398,7 @@
             const activeBeds = appState.beds.filter(b => (b.note && b.note.trim()) || (b.tag && b.tag.trim())).length;
 
             document.getElementById('splash-greeting').textContent = greeting;
-            document.getElementById('splash-date-line').textContent = todayFormatted;
+            document.getElementById('splash-date-line').textContent = `${todayFormatted} • ${formatLiveTime24(new Date())}`;
 
             const statusCaption = document.getElementById('splash-status-caption');
             const badgeEl = document.getElementById('splash-shift-badge');
@@ -1467,7 +1492,8 @@
             const now = new Date();
             const monthIndex = now.getMonth();
             const year = now.getFullYear();
-            return Array.from({ length: 31 }, (_, i) => {
+            const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+            return Array.from({ length: daysInMonth }, (_, i) => {
                 const dayNum = i + 1;
                 const gInfo = resolveMonthFromGregorian(dayNum, monthIndex, year, '', false);
                 return {
@@ -1592,36 +1618,23 @@
         let bedSwapSourceId = null;
         let lastClearedBedSnapshot = null;
         let currentActiveAlertActionType = null;
+        let lastObservedDateKey = new Date().toISOString().slice(0, 10);
+        let lastObservedMinuteKey = '';
 
-        function pulseAutoSaveBadge() {
-            const lbl = document.getElementById('cloud-sync-label');
-            const dot = document.getElementById('cloud-sync-dot');
-            if (!lbl) return;
-            const syncCode = typeof window.getOrCreateSyncRoomCode === 'function' ? window.getOrCreateSyncRoomCode() : '';
-            lbl.textContent = syncCode ? `تم الحفظ تلقائياً • ${syncCode}` : 'تم الحفظ تلقائياً ✓';
-            if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
-            clearTimeout(window._autoSaveBadgeTimer);
-            window._autoSaveBadgeTimer = setTimeout(() => {
-                if (document.getElementById('cloud-sync-label')) {
-                    document.getElementById('cloud-sync-label').textContent = syncCode ? `حفظ تلقائي • ${syncCode}` : 'حفظ تلقائي نشط';
-                }
-            }, 1800);
-        }
-
-        function saveState(pushCloud = true) {
+        function saveState(syncNow = true) {
             window.appState = appState;
             try {
                 window.name = 'SSO_AUTOSAVE:' + JSON.stringify(appState);
             } catch (e) {}
-            pulseAutoSaveBadge();
-            if (pushCloud && typeof window.pushStateToCloud === 'function') {
-                window.pushStateToCloud(false);
+            if (typeof window.pushStateToCloud === 'function') {
+                window.pushStateToCloud(syncNow);
             }
         }
 
         window.refreshAllUIFromState = function() {
             appState = window.appState;
             applyAdaptiveTheme();
+            syncLiveClockAndDateState();
             updateHUD();
             renderTodayTab();
             renderBedsGrid();
@@ -1631,8 +1644,8 @@
             renderArchiveTab();
         };
 
-        // --- 5. SHIFT SMART ALERTS ENGINE (BEFORE SHIFT / 1H BEFORE END / AFTER SHIFT) ---
-        function playGentleAlertChime(type = 'info') {
+        // --- 5. SHIFT SMART ALERTS ENGINE (PRE-SHIFT / 1H BEFORE END / POST-SHIFT) ---
+        function playGentleAlertChime() {
             if (!appState.alertSettings || !appState.alertSettings.sound) return;
             try {
                 const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -1640,55 +1653,42 @@
                 const ctx = new AudioCtx();
                 const osc = ctx.createOscillator();
                 const gain = ctx.createGain();
-                osc.type = type === 'warning' ? 'triangle' : 'sine';
-                osc.frequency.setValueAtTime(type === 'warning' ? 660 : 523.25, ctx.currentTime);
-                gain.gain.setValueAtTime(0.06, ctx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(660, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.18);
+                gain.gain.setValueAtTime(0.08, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
                 osc.connect(gain);
                 gain.connect(ctx.destination);
                 osc.start();
-                osc.stop(ctx.currentTime + 0.46);
+                osc.stop(ctx.currentTime + 0.36);
             } catch (e) {}
         }
 
-        function sendSystemNotification(title, body) {
-            if (!('Notification' in window)) return;
-            if (Notification.permission === 'granted') {
-                try { new Notification(title, { body }); } catch (e) {}
-            } else if (Notification.permission !== 'denied') {
-                Notification.requestPermission().then(perm => {
-                    if (perm === 'granted') {
-                        try { new Notification(title, { body }); } catch (e) {}
-                    }
-                }).catch(() => {});
-            }
-        }
-
-        function triggerLiveShiftAlertBanner(phase, title, message, actionLabel, actionType, styleType = 'amber') {
+        function triggerLiveShiftAlertBanner(alertKey, title, message, actionLabel, actionType, tone = 'amber') {
             const banner = document.getElementById('live-shift-alert-banner');
             const msgEl = document.getElementById('live-alert-message');
             const actionBtn = document.getElementById('live-alert-action-btn');
-            const iconEl = document.getElementById('live-alert-icon');
-            if (!banner || !msgEl) return;
+            if (!banner || !msgEl || !actionBtn) return;
 
-            currentActiveAlertActionType = actionType;
+            const toneClasses = {
+                teal: 'bg-teal-600 text-white border-teal-400',
+                amber: 'bg-amber-600 text-white border-amber-400',
+                rose: 'bg-rose-600 text-white border-rose-400'
+            };
+            banner.className = `mt-2 px-3.5 py-2 rounded-xl border text-xs font-extrabold flex items-center justify-between gap-2 shadow ${toneClasses[tone] || toneClasses.amber}`;
             msgEl.textContent = `${title}: ${message}`;
-            if (actionBtn) actionBtn.textContent = actionLabel;
-
-            if (styleType === 'rose') {
-                banner.className = 'mt-2 px-3.5 py-2 rounded-xl border bg-rose-600/20 border-rose-500/40 text-rose-800 dark:text-rose-200 text-xs font-extrabold flex items-center justify-between gap-2';
-                if (iconEl) iconEl.textContent = '⏰';
-            } else if (styleType === 'teal') {
-                banner.className = 'mt-2 px-3.5 py-2 rounded-xl border bg-teal-600/20 border-teal-500/40 text-teal-800 dark:text-teal-200 text-xs font-extrabold flex items-center justify-between gap-2';
-                if (iconEl) iconEl.textContent = '🩺';
-            } else {
-                banner.className = 'mt-2 px-3.5 py-2 rounded-xl border bg-amber-500/20 border-amber-500/40 text-amber-800 dark:text-amber-200 text-xs font-extrabold flex items-center justify-between gap-2';
-                if (iconEl) iconEl.textContent = '🔔';
-            }
-
+            actionBtn.textContent = actionLabel || 'عرض';
+            currentActiveAlertActionType = actionType || 'today';
             banner.classList.remove('hidden');
-            playGentleAlertChime(styleType === 'rose' ? 'warning' : 'info');
-            sendSystemNotification(title, message);
+
+            if (!appState.triggeredAlertKeys) appState.triggeredAlertKeys = {};
+            if (!appState.triggeredAlertKeys[alertKey]) {
+                appState.triggeredAlertKeys[alertKey] = Date.now();
+                playGentleAlertChime();
+                showToast(`${title} — ${message}`, tone === 'rose' ? 'warning' : 'info');
+                saveState(false);
+            }
         }
 
         function dismissActiveShiftAlertBanner() {
@@ -1698,79 +1698,118 @@
 
         function handleShiftAlertAction() {
             dismissActiveShiftAlertBanner();
-            if (currentActiveAlertActionType === 'briefing') {
-                switchTab('today');
+            if (currentActiveAlertActionType === 'wrapup') {
+                openWrapUpModal();
             } else if (currentActiveAlertActionType === 'handover') {
                 switchTab('beds');
                 openHandoverModal();
-            } else if (currentActiveAlertActionType === 'wrapup') {
-                openWrapUpModal();
+            } else {
+                switchTab('today');
             }
         }
 
         function evaluateShiftSmartAlerts() {
-            if (!appState.alertSettings || !appState.alertSettings.enabled) return;
+            const settings = appState.alertSettings || DEFAULT_STATE.alertSettings;
+            if (!settings.enabled) return;
+
+            const code = appState.activeShift.code;
+            if (!code || code === 'OFF') return;
+            const dt = appState.dutyTimes[code];
+            if (!dt) return;
 
             const now = new Date();
             const nowMins = now.getHours() * 60 + now.getMinutes();
-            const todayDateStr = now.toISOString().slice(0, 10);
-            const { dt, remainingMins, isOnShiftNow, isOffDay } = getActiveDutyTiming();
-            const code = appState.activeShift.code || 'N';
+            const startMins = parseHHMMToMinutes(dt.start);
+            const endMins = parseHHMMToMinutes(dt.end);
+            const dateStamp = now.toISOString().slice(0, 10);
 
-            if (isOffDay || code === 'OFF') return;
-
-            const preShiftThreshold = Number(appState.alertSettings.preShiftMinutes || 45);
-            const preEndThreshold = Number(appState.alertSettings.preEndMinutes || 60);
-
-            if (!isOnShiftNow && remainingMins > 0 && remainingMins <= preShiftThreshold) {
-                const key = `${todayDateStr}_${code}_PRE_SHIFT`;
-                if (!appState.triggeredAlertKeys[key]) {
-                    appState.triggeredAlertKeys[key] = true;
-                    saveState(false);
-                    triggerLiveShiftAlertBanner(
-                        'PRE_SHIFT',
-                        `تنبيه ما قبل الوردية (${dt.label})`,
-                        `تبدأ ورديتك بعد ${remainingMins} دقيقة (${dt.start}). راجع مهام الدخول وحالة الطريق.`,
-                        'عرض الإحاطة',
-                        'briefing',
-                        'teal'
-                    );
-                }
+            const minsBeforeStart = (startMins - nowMins + 1440) % 1440;
+            if (minsBeforeStart > 0 && minsBeforeStart <= (settings.preShiftMinutes || 45)) {
+                triggerLiveShiftAlertBanner(
+                    `PRE_${dateStamp}_${code}`,
+                    'تنبيه ما قبل بداية الشفت',
+                    `تبدأ ${dt.label} (${dt.start}) خلال ${minsBeforeStart} دقيقة — راجع الإحاطة والمهام.`,
+                    'لوحة الإحاطة',
+                    'briefing',
+                    'teal'
+                );
+                return;
             }
 
-            if (isOnShiftNow && remainingMins > 0 && remainingMins <= preEndThreshold) {
-                const key = `${todayDateStr}_${code}_PRE_END_1H`;
-                if (!appState.triggeredAlertKeys[key]) {
-                    appState.triggeredAlertKeys[key] = true;
-                    saveState(false);
+            const isOnShift = isNowWithinShiftWindow(code, nowMins);
+            if (isOnShift) {
+                const minsLeft = (endMins - nowMins + 1440) % 1440;
+                const preEndThreshold = settings.preEndMinutes || 60;
+                if (minsLeft > 0 && minsLeft <= preEndThreshold) {
                     triggerLiveShiftAlertBanner(
-                        'PRE_END_1H',
-                        'تنبيه: متبقي أقل من ساعة على نهاية الشفت',
-                        `تنتهي الوردية الساعة ${dt.end}. راجع ملاحظات الأسرة واستعد لملخص التسليم (Handover).`,
+                        `END1H_${dateStamp}_${code}`,
+                        'تنبيه قبل نهاية الشفت بساعة',
+                        `متبقي ${minsLeft} دقيقة على نهاية ${dt.label} (${dt.end}) — جهّز ملاحظات التسليم.`,
                         'ملخص التسليم',
                         'handover',
                         'amber'
                     );
+                    return;
                 }
             }
 
-            if (appState.alertSettings.postEndAlert) {
-                const endMins = parseHHMMToMinutes(dt.end);
+            if (settings.postEndAlert) {
                 const minsAfterEnd = (nowMins - endMins + 1440) % 1440;
-                if (!isOnShiftNow && minsAfterEnd >= 0 && minsAfterEnd <= 25) {
-                    const key = `${todayDateStr}_${code}_POST_END`;
-                    if (!appState.triggeredAlertKeys[key]) {
-                        appState.triggeredAlertKeys[key] = true;
-                        saveState(false);
-                        triggerLiveShiftAlertBanner(
-                            'POST_END',
-                            'انتهى وقت الوردية — قوّاك الله!',
-                            `يرجى اعتماد عدد المرضى وإغلاق الشفت قبل الحفظ والتصفير التلقائي بعد ${Math.max(1, 30 - minsAfterEnd)} دقيقة.`,
-                            'إغلاق الشفت الآن',
-                            'wrapup',
-                            'rose'
-                        );
+                if (minsAfterEnd >= 0 && minsAfterEnd <= 35) {
+                    triggerLiveShiftAlertBanner(
+                        `POST_${dateStamp}_${code}`,
+                        'تنبيه بعد انتهاء الشفت',
+                        `انتهى وقت ${dt.label} (${dt.end}) — اعتمد عدد المرضى وأغلق الشفت قبل الحفظ التلقائي.`,
+                        'إغلاق الشفت',
+                        'wrapup',
+                        'rose'
+                    );
+                }
+            }
+        }
+
+        function syncLiveClockAndDateState() {
+            const now = new Date();
+            const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+            const minuteKey = `${todayKey}_${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+            const headerDateEl = document.getElementById('header-today-date');
+            if (headerDateEl) {
+                headerDateEl.textContent = formatGregorianFullDate(now);
+            }
+
+            const headerClockEl = document.getElementById('header-live-clock');
+            if (headerClockEl) {
+                headerClockEl.textContent = formatLiveTime24(now);
+            }
+
+            const splashEl = document.getElementById('welcome-splash');
+            const splashDateEl = document.getElementById('splash-date-line');
+            if (splashEl && !splashEl.classList.contains('hidden') && splashDateEl) {
+                splashDateEl.textContent = `${formatGregorianFullDate(now)} • ${formatLiveTime24(now)}`;
+            }
+
+            if (todayKey !== lastObservedDateKey) {
+                lastObservedDateKey = todayKey;
+                if (!appState.activeShift.manualOverride) {
+                    const detected = detectRealTimeActiveShiftFromSchedule();
+                    appState.activeShift.code = detected.code;
+                }
+                renderParserTab();
+                renderArchiveTab();
+                renderTodayTab();
+            } else if (minuteKey !== lastObservedMinuteKey) {
+                lastObservedMinuteKey = minuteKey;
+                if (!appState.activeShift.manualOverride) {
+                    const detected = detectRealTimeActiveShiftFromSchedule();
+                    if (detected.code !== appState.activeShift.code) {
+                        appState.activeShift.code = detected.code;
+                        renderTodayTab();
                     }
+                }
+                const archiveSection = document.getElementById('tab-archive');
+                if (archiveSection && !archiveSection.classList.contains('hidden')) {
+                    renderArchiveTab();
                 }
             }
         }
@@ -1874,26 +1913,19 @@
             const now = new Date();
             const nowMins = now.getHours() * 60 + now.getMinutes();
             const todayNum = now.getDate();
-            const todayMonth = now.getMonth();
 
             const yesterday = new Date(now);
             yesterday.setDate(now.getDate() - 1);
-            const yesterdayNum = yesterday.getDate();
-            const yesterdayMonth = yesterday.getMonth();
-
-            let yesterdayEntry = appState.parsedSchedule.find(d => d.day === yesterdayNum && d.monthIndex === yesterdayMonth);
-            if (!yesterdayEntry) yesterdayEntry = appState.parsedSchedule.find(d => d.day === yesterdayNum);
+            const yesterdayEntry = findScheduleEntryForDate(yesterday);
 
             if (yesterdayEntry && ['D', 'E', 'N'].includes(yesterdayEntry.normalized)) {
                 const dtY = appState.dutyTimes[yesterdayEntry.normalized];
                 if (dtY && parseHHMMToMinutes(dtY.end) <= parseHHMMToMinutes(dtY.start) && nowMins < parseHHMMToMinutes(dtY.end)) {
-                    return { code: yesterdayEntry.normalized, isOnShiftNow: true, isOffDay: false, sourceDay: yesterdayNum };
+                    return { code: yesterdayEntry.normalized, isOnShiftNow: true, isOffDay: false, sourceDay: yesterday.getDate() };
                 }
             }
 
-            let todayEntry = appState.parsedSchedule.find(d => d.day === todayNum && d.monthIndex === todayMonth);
-            if (!todayEntry) todayEntry = appState.parsedSchedule.find(d => d.day === todayNum);
-
+            const todayEntry = findScheduleEntryForDate(now);
             if (todayEntry) {
                 if (['D', 'E', 'N'].includes(todayEntry.normalized)) {
                     const inWindow = isNowWithinShiftWindow(todayEntry.normalized, nowMins);
@@ -2812,41 +2844,91 @@
         }
 
         // --- 12. TAB 4: SMART SCHEDULE PARSER + TODAY INDICATOR + ARCHIVE SYNC ---
+        function normalizeShiftCode(rawCell) {
+            const clean = String(rawCell || '').trim().toUpperCase();
+            if (!clean) return 'OFF';
+            if (appState.shiftDictionary && appState.shiftDictionary[clean]) {
+                return appState.shiftDictionary[clean].type;
+            }
+            if (['D', 'M', 'AM', 'DAY', 'MORNING'].includes(clean)) return 'D';
+            if (['E', 'PM', 'EVE', 'EVENING'].includes(clean)) return 'E';
+            if (['N', 'NGT', 'NIGHT'].includes(clean)) return 'N';
+            if (['OFF', 'O', 'R', 'REST', 'LEAVE', 'AL', 'SL', 'DO', 'WD', '-'].includes(clean)) return 'OFF';
+            return 'UNKNOWN';
+        }
+
         function renderParserTab() {
+            const now = new Date();
+            const todayNum = now.getDate();
+            const todayMonth = now.getMonth();
+            const filterSel = document.getElementById('parsed-filter-mode');
+            const filterMode = filterSel ? filterSel.value : 'ALL';
+
             document.getElementById('target-name-input').value = appState.staffName;
             document.getElementById('parsed-owner-label').textContent = appState.staffName;
             const periodBadge = document.getElementById('parsed-period-badge');
             if (periodBadge) periodBadge.textContent = appState.periodLabel || `${appState.parsedSchedule.length} يوماً`;
+
+            const counts = appState.parsedSchedule.reduce((acc, item) => {
+                const norm = normalizeShiftCode(item.raw || item.normalized);
+                acc.total += 1;
+                if (norm === 'D') acc.D += 1;
+                else if (norm === 'E') acc.E += 1;
+                else if (norm === 'N') acc.N += 1;
+                else acc.OFF += 1;
+                return acc;
+            }, { total: 0, D: 0, E: 0, N: 0, OFF: 0 });
+
+            const breakdownEl = document.getElementById('parsed-shift-breakdown-badges');
+            if (breakdownEl) {
+                breakdownEl.innerHTML = `
+                    <span class="px-2 py-0.5 rounded-md bg-slate-200/80 dark:bg-night-800 text-slate-700 dark:text-slate-200">الكل: ${counts.total}</span>
+                    <span class="px-2 py-0.5 rounded-md bg-sky-500/15 text-sky-700 dark:text-sky-300">صباحي: ${counts.D}</span>
+                    <span class="px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-700 dark:text-amber-300">مسائي: ${counts.E}</span>
+                    <span class="px-2 py-0.5 rounded-md bg-indigo-500/15 text-indigo-700 dark:text-indigo-300">ليلي: ${counts.N}</span>
+                    <span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">أوف/راحة: ${counts.OFF}</span>
+                `;
+            }
 
             const dictBadges = document.getElementById('shift-dictionary-badges');
             dictBadges.innerHTML = Object.entries(appState.shiftDictionary).map(([k, v]) => `
                 <span class="px-2.5 py-1 rounded-lg font-bold ${v.color}">${k} = ${v.label}</span>
             `).join('');
 
-            const now = new Date();
-            const todayNum = now.getDate();
-            const todayMonth = now.getMonth();
-
             let todayCardIdx = appState.parsedSchedule.findIndex(d => d.day === todayNum && d.monthIndex === todayMonth);
             if (todayCardIdx === -1) {
                 todayCardIdx = appState.parsedSchedule.findIndex(d => d.day === todayNum);
             }
 
+            const indexedItems = appState.parsedSchedule.map((item, idx) => {
+                const norm = normalizeShiftCode(item.raw || item.normalized);
+                return { item: { ...item, normalized: norm }, idx };
+            }).filter(({ item }) => {
+                if (filterMode === 'WORK') return ['D', 'E', 'N'].includes(item.normalized);
+                if (filterMode === 'OFF') return item.normalized === 'OFF';
+                return true;
+            });
+
             const grid = document.getElementById('parsed-schedule-grid');
-            grid.innerHTML = appState.parsedSchedule.map((item, idx) => {
+            grid.innerHTML = indexedItems.map(({ item, idx }) => {
                 const dict = appState.shiftDictionary[item.raw];
-                const isUnknown = !dict;
+                const isUnknown = item.normalized === 'UNKNOWN' || (!dict && item.normalized !== 'OFF');
                 const isTodayCard = idx === todayCardIdx;
+                const isOffItem = item.normalized === 'OFF';
                 const badgeClass = isUnknown
                     ? 'bg-rose-100 text-rose-800 border-rose-400 dark:bg-rose-950 dark:text-rose-200'
-                    : dict.color;
+                    : isOffItem
+                        ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30'
+                        : dict.color;
                 const gregDate = item.gregorianLabel || `${item.day} ${GREGORIAN_MONTHS_AR[todayMonth]}`;
 
                 const cardHighlight = isTodayCard
                     ? 'border-2 border-teal-400 ring-2 ring-teal-500/40 bg-teal-50/70 dark:bg-teal-950/40 shadow-lg shadow-teal-500/10'
                     : isUnknown
                         ? 'border-rose-400 ring-1 ring-rose-400 bg-slate-50 dark:bg-night-800'
-                        : 'border-slate-200 dark:border-night-700 bg-slate-50 dark:bg-night-800';
+                        : isOffItem
+                            ? 'border-emerald-500/25 bg-emerald-950/10 dark:bg-emerald-950/20'
+                            : 'border-slate-200 dark:border-night-700 bg-slate-50 dark:bg-night-800';
 
                 return `
                     <div id="${isTodayCard ? 'parsed-today-card' : ''}" onclick="editParsedDay(${idx})" class="cursor-pointer p-2.5 rounded-xl border ${cardHighlight} hover:border-teal-500 transition text-center relative">
@@ -2863,15 +2945,17 @@
                             <span class="font-mono text-teal-600 dark:text-teal-400">${item.weekday || ''}</span>
                         </div>
                         <div class="text-xs font-extrabold py-1 px-1.5 rounded-lg ${badgeClass}">
-                            ${isUnknown ? `غير واضح (${item.raw})` : dict.label}
+                            ${isUnknown ? `غير واضح (${item.raw})` : isOffItem ? `أوف / راحة (${item.raw || 'OFF'})` : dict.label}
                         </div>
                     </div>
                 `;
             }).join('');
 
-            const todayEl = document.getElementById('parsed-today-card');
-            if (todayEl) {
-                setTimeout(() => todayEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 150);
+            if (filterMode === 'ALL') {
+                const todayEl = document.getElementById('parsed-today-card');
+                if (todayEl) {
+                    setTimeout(() => todayEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 150);
+                }
             }
         }
 
@@ -3091,24 +3175,13 @@
 
                 colsToUse.forEach(({ colIdx, dayNum }) => {
                     const rawCell = String(targetRow[colIdx] ?? '').trim().toUpperCase();
-                    if (!rawCell) return;
                     if (prevDayNum !== null && dayNum < prevDayNum) {
                         seenDayRollover = true;
                     }
                     prevDayNum = dayNum;
 
-                    let norm = 'UNKNOWN';
-                    if (appState.shiftDictionary[rawCell]) {
-                        norm = appState.shiftDictionary[rawCell].type;
-                    } else if (['D', 'M', 'AM', 'DAY', 'MORNING'].includes(rawCell)) {
-                        norm = 'D';
-                    } else if (['E', 'PM', 'EVE', 'EVENING'].includes(rawCell)) {
-                        norm = 'E';
-                    } else if (['N', 'NGT', 'NIGHT'].includes(rawCell)) {
-                        norm = 'N';
-                    } else if (['OFF', 'O', 'R', 'REST', 'LEAVE', 'AL', 'SL', '-'].includes(rawCell)) {
-                        norm = 'OFF';
-                    }
+                    const effectiveRaw = rawCell || 'OFF';
+                    const norm = rawCell ? normalizeShiftCode(rawCell) : 'OFF';
 
                     const gInfo = resolveMonthFromGregorian(dayNum, currentMonthIdx, currentYear, periodHint, !seenDayRollover);
                     extracted.push({
@@ -3117,21 +3190,27 @@
                         gregorianLabel: gInfo.label,
                         weekday: gInfo.weekdayAr,
                         dateLabel: `${dayNum}`,
-                        raw: rawCell,
+                        raw: effectiveRaw,
                         normalized: norm
                     });
                 });
 
                 if (extracted.length > 0) {
+                    const filterSel = document.getElementById('parsed-filter-mode');
+                    if (filterSel) filterSel.value = 'ALL';
                     appState.parsedSchedule = extracted;
                     const firstLbl = extracted[0].gregorianLabel;
                     const lastLbl = extracted[extracted.length - 1].gregorianLabel;
                     appState.periodLabel = `${firstLbl} – ${lastLbl} (${extracted.length} يوماً)`;
                     appState.activeShift.manualOverride = false;
+                    const detected = detectRealTimeActiveShiftFromSchedule();
+                    appState.activeShift.code = detected.code;
                     syncParsedScheduleToArchiveAuto(true);
                     saveState();
                     document.getElementById('parser-diagnostics-box').classList.add('hidden');
+                    syncLiveClockAndDateState();
                     updateHUD();
+                    renderTodayTab();
                     renderParserTab();
                     renderFatigueTab();
                     renderArchiveTab();
@@ -3161,10 +3240,11 @@
 
             const countsByMonth = {};
             appState.parsedSchedule.forEach(item => {
-                if (!['D', 'E', 'N'].includes(item.normalized)) return;
+                const norm = normalizeShiftCode(item.raw || item.normalized);
+                if (!['D', 'E', 'N'].includes(norm)) return;
                 const mIdx = typeof item.monthIndex === 'number' ? item.monthIndex : new Date().getMonth();
                 if (!countsByMonth[mIdx]) countsByMonth[mIdx] = { D: 0, E: 0, N: 0, shifts: 0 };
-                countsByMonth[mIdx][item.normalized] = (countsByMonth[mIdx][item.normalized] || 0) + 1;
+                countsByMonth[mIdx][norm] = (countsByMonth[mIdx][norm] || 0) + 1;
                 countsByMonth[mIdx].shifts += 1;
             });
 
@@ -3186,31 +3266,69 @@
             });
         }
 
-        function handleScheduleFileUpload(event) {
-            const file = event.target.files[0];
+        function parseDelimitedTextToMatrix(text) {
+            const clean = String(text || '').replace(/^\uFEFF/, '');
+            const lines = clean.split(/\r?\n/).filter(l => l.trim() !== '');
+            const sep = clean.includes('\t') ? '\t' : (clean.includes(';') ? ';' : ',');
+            return lines.map(line => {
+                const cells = [];
+                let cur = '';
+                let inQuotes = false;
+                for (let i = 0; i < line.length; i++) {
+                    const ch = line[i];
+                    if (ch === '"') {
+                        inQuotes = !inQuotes;
+                    } else if (ch === sep && !inQuotes) {
+                        cells.push(cur.trim());
+                        cur = '';
+                    } else {
+                        cur += ch;
+                    }
+                }
+                cells.push(cur.trim());
+                return cells;
+            });
+        }
+
+        async function handleScheduleFileUpload(event) {
+            const file = event && event.target && event.target.files ? event.target.files[0] : null;
             if (!file) return;
 
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                try {
-                    const data = new Uint8Array(e.target.result);
-                    const workbook = XLSX.read(data, { type: 'array' });
+            try {
+                const lowerName = (file.name || '').toLowerCase();
+                if (lowerName.endsWith('.csv') || lowerName.endsWith('.txt')) {
+                    const textContent = await file.text();
+                    const matrix = parseDelimitedTextToMatrix(textContent);
+                    extractRayanFromMatrix(matrix, file.name);
+                } else {
+                    const arrayBuffer = await file.arrayBuffer();
+                    const workbook = XLSX.read(new Uint8Array(arrayBuffer), { type: 'array', cellDates: false, raw: false });
 
+                    if (!workbook || !workbook.SheetNames || !workbook.SheetNames.length) {
+                        showToast('الملف لا يحتوي على أوراق عمل صالحة', 'warning');
+                        return;
+                    }
+
+                    let matched = false;
                     for (const sheetName of workbook.SheetNames) {
                         const sheet = workbook.Sheets[sheetName];
-                        const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+                        const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '', raw: false });
                         if (extractRayanFromMatrix(matrix, `${file.name} (${sheetName})`)) {
-                            return;
+                            matched = true;
+                            break;
                         }
                     }
 
-                    const firstMatrix = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { header: 1, defval: '' });
-                    extractRayanFromMatrix(firstMatrix, file.name);
-                } catch (err) {
-                    showToast('تعذّر قراءة ملف Excel/CSV، تأكد من صيغة الملف.', 'warning');
+                    if (!matched) {
+                        const firstMatrix = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { header: 1, defval: '', raw: false });
+                        extractRayanFromMatrix(firstMatrix, file.name);
+                    }
                 }
-            };
-            reader.readAsArrayBuffer(file);
+            } catch (err) {
+                showToast(`تعذّر قراءة الملف (${file.name}): ${err && err.message ? err.message : 'تأكد من صيغة الملف'}`, 'warning');
+            } finally {
+                if (event && event.target) event.target.value = '';
+            }
         }
 
         function parseRawScheduleText() {
@@ -3258,17 +3376,18 @@
             let maxNightStreak = 0, curNight = 0, shortTurnarounds = 0, weekendShifts = 0, totalWork = 0;
 
             scheduleArr.forEach((d, i) => {
-                if (d.normalized !== 'OFF') totalWork++;
-                if (d.normalized === 'N') {
+                const norm = normalizeShiftCode(d.raw || d.normalized);
+                if (norm !== 'OFF') totalWork++;
+                if (norm === 'N') {
                     curNight++;
                     if (curNight > maxNightStreak) maxNightStreak = curNight;
                 } else {
                     curNight = 0;
                 }
-                if (i > 0 && scheduleArr[i - 1].normalized === 'N' && d.normalized === 'D') {
+                if (i > 0 && normalizeShiftCode(scheduleArr[i - 1].raw || scheduleArr[i - 1].normalized) === 'N' && norm === 'D') {
                     shortTurnarounds++;
                 }
-                if ((i % 7 === 5 || i % 7 === 6) && d.normalized !== 'OFF') {
+                if ((i % 7 === 5 || i % 7 === 6) && norm !== 'OFF') {
                     weekendShifts++;
                 }
             });
@@ -3301,8 +3420,8 @@
 
             const fromSel = document.getElementById('swap-from-day');
             const toSel = document.getElementById('swap-to-day');
-            const workDays = appState.parsedSchedule.filter(d => d.normalized !== 'OFF');
-            const offDays = appState.parsedSchedule.filter(d => d.normalized === 'OFF');
+            const workDays = appState.parsedSchedule.filter(d => normalizeShiftCode(d.raw || d.normalized) !== 'OFF');
+            const offDays = appState.parsedSchedule.filter(d => normalizeShiftCode(d.raw || d.normalized) === 'OFF');
 
             fromSel.innerHTML = workDays.length
                 ? workDays.map(d => `<option value="${d.day}">${d.gregorianLabel || 'يوم ' + d.day} (${d.weekday || ''}) — ${d.raw}</option>`).join('')
@@ -3806,16 +3925,17 @@
             initEmbeddedPWA();
             initSmartScrollHeader();
             syncParsedScheduleToArchiveAuto(true);
-            document.getElementById('header-today-date').textContent = formatGregorianFullDate(new Date());
+            syncLiveClockAndDateState();
             applyAdaptiveTheme();
             checkShiftAutoSaveAndResetCycle();
             evaluateShiftSmartAlerts();
             setInterval(() => {
+                syncLiveClockAndDateState();
                 updateHUD();
                 applyAdaptiveTheme();
                 evaluateShiftSmartAlerts();
-            }, 15000);
-            setInterval(checkShiftAutoSaveAndResetCycle, 60000);
+            }, 1000);
+            setInterval(checkShiftAutoSaveAndResetCycle, 30000);
             updateHUD();
             renderTodayTab();
             renderBedsGrid();

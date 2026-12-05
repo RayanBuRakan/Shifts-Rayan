@@ -152,7 +152,7 @@
     </div>
 
     <!-- ==================== الشريط العلوي + عدّاد الشفت الحي (LIVE SHIFT HUD) ==================== -->
-    <header class="sticky top-0 z-40 bg-white/95 dark:bg-night-900/95 backdrop-blur-md border-b border-slate-200 dark:border-night-800 shadow-sm no-print">
+    <header id="main-sticky-header" class="sticky top-0 z-40 bg-white/95 dark:bg-night-900/95 backdrop-blur-md border-b border-slate-200 dark:border-night-800 shadow-sm no-print transition-transform duration-300 ease-in-out will-change-transform">
         <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5">
             <div class="flex items-center justify-between gap-2 flex-wrap">
                 <div class="flex items-center gap-2.5">
@@ -180,6 +180,10 @@
                         <span id="cloud-sync-label">حفظ تلقائي نشط</span>
                     </div>
 
+                    <button id="shift-alerts-btn" onclick="openShiftAlertsModal()" title="إعدادات تنبيهات الشفت" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-xs font-extrabold transition">
+                        <span>🔔 التنبيهات</span>
+                    </button>
+
                     <button id="device-sync-btn" onclick="openCloudSyncModal()" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-sky-600/15 hover:bg-sky-600/25 text-sky-700 dark:text-sky-300 border border-sky-500/30 text-xs font-extrabold transition">
                         <span>🔗 مزامنة مع جهاز آخر</span>
                     </button>
@@ -195,6 +199,18 @@
                     <button onclick="toggleThemeManual()" title="تبديل السمة يدوياً" class="p-2 rounded-xl bg-slate-100 dark:bg-night-800 hover:bg-slate-200 dark:hover:bg-night-700 text-slate-700 dark:text-slate-200 transition">
                         <span id="theme-icon">☀️</span>
                     </button>
+                </div>
+            </div>
+
+            <!-- شريط التنبيه النشط للشفت (قبل / قبل النهاية بساعة / بعد النهاية) -->
+            <div id="live-shift-alert-banner" class="hidden mt-2 px-3.5 py-2 rounded-xl border text-xs font-extrabold flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <span id="live-alert-icon">🔔</span>
+                    <span id="live-alert-message">تنبيه الشفت</span>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button id="live-alert-action-btn" onclick="handleShiftAlertAction()" class="px-2.5 py-1 rounded-lg bg-white/20 hover:bg-white/30 font-bold text-[11px]">إجراء</button>
+                    <button onclick="dismissActiveShiftAlertBanner()" class="px-1.5 py-0.5 rounded-md opacity-80 hover:opacity-100">✕</button>
                 </div>
             </div>
 
@@ -626,7 +642,7 @@
             <div class="bg-white dark:bg-night-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-night-800 space-y-4">
                 <div>
                     <h2 class="text-base font-extrabold">المعمارية وهيكل البيانات الموحد (Data Schema & System Blueprint)</h2>
-                    <p class="text-xs text-slate-500 dark:text-slate-400">يعمل النظام بنمط الحفظ التلقائي الفوري مع دعم التثبيت كـ PWA والمزامنة السحابية بين الأجهزة.</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">يعمل النظام بنمط الحفظ التلقائي الفوري مع التنبيهات الذكية قبل وأثناء وبعد الشفت والمزامنة السحابية بين الأجهزة.</p>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
@@ -635,8 +651,8 @@
                         <p class="text-slate-600 dark:text-slate-300">استخراج صف أو عمود Rayan Khan فقط من Excel/CSV مع ربط جدول Duty Time وقاموس الرموز المرن.</p>
                     </div>
                     <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-night-800 border border-slate-200 dark:border-night-700">
-                        <div class="font-extrabold text-indigo-600 dark:text-indigo-400 mb-1">2. طبقة التشغيل السريري</div>
-                        <p class="text-slate-600 dark:text-slate-300">10 بطاقات أسرة ثابتة قابلة لتعديل الأسماء + الإضافة والحذف، مع الحفظ والتصفير التلقائي بعد نهاية الشفت بنصف ساعة.</p>
+                        <div class="font-extrabold text-indigo-600 dark:text-indigo-400 mb-1">2. طبقة التشغيل والتنبيهات</div>
+                        <p class="text-slate-600 dark:text-slate-300">تنبيه قبل بداية الشفت، وقبل نهايته بساعة للتسليم، وبعد انتهاء الشفت للإغلاق، مع الحفظ التلقائي بعد 30 دقيقة.</p>
                     </div>
                     <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-night-800 border border-slate-200 dark:border-night-700">
                         <div class="font-extrabold text-emerald-600 dark:text-emerald-400 mb-1">3. طبقة التحليلات والأرشيف</div>
@@ -648,6 +664,13 @@
                     <h3 class="text-xs font-extrabold mb-2">نموذج البيانات الأساسي (JSON Schema):</h3>
                     <pre dir="ltr" class="text-[11px] font-mono bg-night-950 text-emerald-300 p-4 rounded-xl overflow-x-auto leading-relaxed">{
   "staffName": "Rayan Khan",
+  "alertSettings": {
+    "enabled": true,
+    "sound": true,
+    "preShiftMinutes": 45,
+    "preEndMinutes": 60,
+    "postEndAlert": true
+  },
   "dutyTimes": {
     "D": { "start": "07:00", "end": "15:00", "hours": 8 },
     "E": { "start": "15:00", "end": "23:00", "hours": 8 },
@@ -657,9 +680,6 @@
     { "id": 1, "name": "Bed 01", "isFixed": true, "note": "", "tag": "", "alert": "" }
   ],
   "autoArchiveAfterShiftMinutes": 30,
-  "familyEvents": [
-    { "id": 1, "title": "", "time": "", "shiftConflict": false }
-  ],
   "monthlyArchive": [
     { "key": "Nov", "name": "نوفمبر", "shifts": 0, "D": 0, "E": 0, "N": 0, "patients": 0 },
     { "key": "Dec", "name": "ديسمبر", "shifts": 0, "D": 0, "E": 0, "N": 0, "patients": 0 }
@@ -688,13 +708,14 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         let cloudDb = null;
         let cloudUser = null;
         let cloudUnsubscribe = null;
         let isApplyingRemoteUpdate = false;
         let syncPushTimeout = null;
+        let lastAppliedTimestamp = 0;
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'smart-shift-orchestrator-default';
 
         function getOrCreateSyncRoomCode() {
@@ -717,13 +738,44 @@
             if (!dot || !lbl) return;
             if (status === 'connected') {
                 dot.className = 'w-2 h-2 rounded-full bg-emerald-400 pulse-dot';
-                lbl.textContent = labelText || `حفظ تلقائي • ${getOrCreateSyncRoomCode()}`;
+                lbl.textContent = labelText || `متزامن • ${getOrCreateSyncRoomCode()}`;
             } else if (status === 'syncing') {
                 dot.className = 'w-2 h-2 rounded-full bg-sky-400 animate-ping';
-                lbl.textContent = 'جاري الحفظ التلقائي...';
+                lbl.textContent = 'جاري المزامنة...';
             } else {
                 dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
                 lbl.textContent = labelText || 'حفظ تلقائي نشط';
+            }
+        }
+
+        function mergeRemoteStateSafely(remoteState) {
+            const base = JSON.parse(JSON.stringify(window.DEFAULT_STATE_REF || window.appState));
+            const merged = {
+                ...base,
+                ...remoteState,
+                alertSettings: { ...base.alertSettings, ...(remoteState.alertSettings || {}) },
+                dutyTimes: { ...base.dutyTimes, ...(remoteState.dutyTimes || {}) },
+                shiftHours: { ...base.shiftHours, ...(remoteState.shiftHours || {}) },
+                activeShift: { ...base.activeShift, ...(remoteState.activeShift || {}) },
+                hydration: { ...base.hydration, ...(remoteState.hydration || {}) },
+                shiftDictionary: { ...base.shiftDictionary, ...(remoteState.shiftDictionary || {}) },
+                annualProcedureCounts: { ...(remoteState.annualProcedureCounts || {}) },
+                parsedSchedule: Array.isArray(remoteState.parsedSchedule) && remoteState.parsedSchedule.length ? remoteState.parsedSchedule : base.parsedSchedule,
+                tasks: Array.isArray(remoteState.tasks) ? remoteState.tasks : [],
+                familyEvents: Array.isArray(remoteState.familyEvents) ? remoteState.familyEvents : [],
+                beds: Array.isArray(remoteState.beds) && remoteState.beds.length ? remoteState.beds : base.beds,
+                bedChangeTimestamps: Array.isArray(remoteState.bedChangeTimestamps) ? remoteState.bedChangeTimestamps : [],
+                procedureCatalog: Array.isArray(remoteState.procedureCatalog) && remoteState.procedureCatalog.length ? remoteState.procedureCatalog : base.procedureCatalog,
+                shiftProcedures: Array.isArray(remoteState.shiftProcedures) ? remoteState.shiftProcedures : [],
+                archivedBedLogs: Array.isArray(remoteState.archivedBedLogs) ? remoteState.archivedBedLogs : [],
+                monthlyArchive: Array.isArray(remoteState.monthlyArchive) && remoteState.monthlyArchive.length === 12 ? remoteState.monthlyArchive : base.monthlyArchive
+            };
+            window.appState = merged;
+            try {
+                window.name = 'SSO_AUTOSAVE:' + JSON.stringify(merged);
+            } catch (e) {}
+            if (typeof window.refreshAllUIFromState === 'function') {
+                window.refreshAllUIFromState();
             }
         }
 
@@ -747,14 +799,14 @@
                 }
 
                 if (cloudUser) {
-                    subscribeToCloudRoom(getOrCreateSyncRoomCode());
+                    subscribeToCloudRoom(getOrCreateSyncRoomCode(), false);
                 }
             } catch (err) {
                 updateCloudSyncIndicator('offline', 'حفظ تلقائي نشط');
             }
         }
 
-        function subscribeToCloudRoom(roomCode) {
+        async function subscribeToCloudRoom(roomCode, pullExistingFirst = false) {
             if (!cloudDb || !cloudUser) return;
             if (cloudUnsubscribe) cloudUnsubscribe();
 
@@ -764,24 +816,36 @@
 
             const docRef = doc(cloudDb, 'artifacts', appId, 'public', 'data', 'shared_shift_spaces', cleanCode);
 
+            if (pullExistingFirst) {
+                try {
+                    const initialSnap = await getDoc(docRef);
+                    if (initialSnap.exists() && initialSnap.data().payloadJson) {
+                        isApplyingRemoteUpdate = true;
+                        lastAppliedTimestamp = initialSnap.data().updatedAt || Date.now();
+                        mergeRemoteStateSafely(JSON.parse(initialSnap.data().payloadJson));
+                        isApplyingRemoteUpdate = false;
+                    }
+                } catch (e) {
+                    isApplyingRemoteUpdate = false;
+                }
+            }
+
             cloudUnsubscribe = onSnapshot(docRef, (snap) => {
-                updateCloudSyncIndicator('connected', `حفظ تلقائي • ${cleanCode}`);
+                updateCloudSyncIndicator('connected', `متزامن • ${cleanCode}`);
                 if (snap.exists()) {
                     const data = snap.data();
-                    if (data && data.payloadJson && data.senderSessionId !== window._sessionDeviceId) {
+                    const remoteTs = data.updatedAt || 0;
+                    if (data && data.payloadJson && data.senderSessionId !== window._sessionDeviceId && remoteTs > lastAppliedTimestamp) {
                         try {
                             isApplyingRemoteUpdate = true;
-                            const remoteState = JSON.parse(data.payloadJson);
-                            window.appState = { ...window.appState, ...remoteState };
-                            if (typeof window.refreshAllUIFromState === 'function') {
-                                window.refreshAllUIFromState();
-                            }
+                            lastAppliedTimestamp = remoteTs;
+                            mergeRemoteStateSafely(JSON.parse(data.payloadJson));
                         } catch (e) {
                         } finally {
                             isApplyingRemoteUpdate = false;
                         }
                     }
-                } else {
+                } else if (!pullExistingFirst) {
                     pushStateToCloud(true);
                 }
             }, () => {
@@ -796,23 +860,26 @@
 
             const executePush = async () => {
                 try {
+                    const nowTs = Date.now();
+                    lastAppliedTimestamp = nowTs;
                     updateCloudSyncIndicator('syncing');
                     await setDoc(docRef, {
                         payloadJson: JSON.stringify(window.appState),
-                        updatedAt: Date.now(),
+                        updatedAt: nowTs,
                         senderSessionId: window._sessionDeviceId
-                    }, { merge: true });
-                    updateCloudSyncIndicator('connected', `تم الحفظ تلقائياً • ${cleanCode}`);
+                    });
+                    updateCloudSyncIndicator('connected', `تمت المزامنة • ${cleanCode}`);
                 } catch (e) {
                     updateCloudSyncIndicator('offline', 'حفظ تلقائي نشط');
                 }
             };
 
             if (immediate) {
+                clearTimeout(syncPushTimeout);
                 executePush();
             } else {
                 clearTimeout(syncPushTimeout);
-                syncPushTimeout = setTimeout(executePush, 200);
+                syncPushTimeout = setTimeout(executePush, 120);
             }
         }
 
@@ -828,25 +895,30 @@
             window.openModal('ربط ومزامنة البيانات بين جهازين', `
                 <div class="space-y-3">
                     <p class="text-slate-600 dark:text-slate-300 leading-relaxed">
-                        لمزامنة بياناتك لحظياً بين الجوال والآيباد أو الكمبيوتر، استخدم نفس <strong>رمز الربط السحابي</strong> في كلا الجهازين:
+                        لمزامنة كافة بياناتك لحظياً بين الجوال والآيباد أو الكمبيوتر، استخدم نفس <strong>رمز الربط السحابي</strong> في كلا الجهازين:
                     </p>
                     <div class="p-3.5 rounded-xl bg-teal-500/10 border border-teal-500/30 flex items-center justify-between gap-3">
                         <div class="text-center flex-1">
                             <div class="text-[11px] text-slate-500 dark:text-slate-400 mb-1">رمز الربط الحالي لهذا الجهاز</div>
                             <div class="font-mono text-2xl font-extrabold text-teal-600 dark:text-teal-400 tracking-wider select-all">${currentCode}</div>
-                            <button onclick="window.copyToClipboard('${currentCode}'); window.showToast('تم نسخ رمز الربط السحابي', 'success')" class="mt-2 px-4 py-1.5 rounded-lg bg-teal-600 text-white text-xs font-bold shadow-sm">
-                                نسخ الرمز
-                            </button>
+                            <div class="mt-2 flex items-center justify-center gap-1.5">
+                                <button onclick="window.copyToClipboard('${currentCode}'); window.showToast('تم نسخ رمز الربط السحابي', 'success')" class="px-3 py-1.5 rounded-lg bg-teal-600 text-white text-xs font-bold shadow-sm">
+                                    نسخ الرمز
+                                </button>
+                                <button onclick="window.pushStateToCloud(true); window.showToast('تم إرسال وتحديث كافة البيانات للسحابة الآن', 'success')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold shadow-sm">
+                                    مزامنة فورية الآن
+                                </button>
+                            </div>
                         </div>
                         <div class="bg-white p-1.5 rounded-xl shrink-0 shadow-sm">
                             <img src="${qrApiUrl}" alt="QR Sync" class="w-20 h-20 rounded-lg" onerror="this.parentElement.style.display='none'">
                         </div>
                     </div>
                     <div class="pt-2 border-t border-slate-100 dark:border-night-800">
-                        <label class="font-bold block mb-1">أو أدخل رمز الجهاز الآخر للانضمام إليه:</label>
+                        <label class="font-bold block mb-1">أو أدخل رمز الجهاز الآخر لجلب بياناته والربط معه:</label>
                         <div class="flex gap-2">
                             <input id="join-sync-code-input" type="text" placeholder="مثال: RAYAN-8X2K" class="flex-1 px-3 py-2 rounded-xl bg-slate-100 dark:bg-night-800 border border-slate-300 dark:border-night-700 font-mono uppercase font-bold text-center">
-                            <button onclick="window.joinExistingSyncRoom()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold">ربط الآن</button>
+                            <button onclick="window.joinExistingSyncRoom()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold">ربط وجلب</button>
                         </div>
                     </div>
                     <div class="pt-2 border-t border-slate-100 dark:border-night-800">
@@ -858,13 +930,13 @@
             `);
         };
 
-        window.joinExistingSyncRoom = function() {
+        window.joinExistingSyncRoom = async function() {
             const input = document.getElementById('join-sync-code-input');
             if (!input || !input.value.trim()) return;
             const code = input.value.trim().toUpperCase();
-            subscribeToCloudRoom(code);
+            await subscribeToCloudRoom(code, true);
             window.closeModal();
-            window.showToast(`تم الربط برمز المزامنة (${code}) وجلب البيانات`, 'success');
+            window.showToast(`تم الربط برمز (${code}) ومزامنة كافة البيانات`, 'success');
         };
 
         initCloudSync();
@@ -903,7 +975,7 @@
 
             if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.protocol === 'http:')) {
                 const swCode = `
-                    const CACHE_NAME = 'smart-shift-orchestrator-v8';
+                    const CACHE_NAME = 'smart-shift-orchestrator-v9';
                     self.addEventListener('install', (e) => {
                         self.skipWaiting();
                     });
@@ -1182,6 +1254,14 @@
             privacyBlur: false,
             periodLabel: '31 يوماً',
             lastAutoCycleKey: '',
+            alertSettings: {
+                enabled: true,
+                sound: true,
+                preShiftMinutes: 45,
+                preEndMinutes: 60,
+                postEndAlert: true
+            },
+            triggeredAlertKeys: {},
             dutyTimes: {
                 D: { start: '07:00', end: '15:00', hours: 8, label: 'وردية صباحية (D/M)' },
                 E: { start: '15:00', end: '23:00', hours: 8, label: 'وردية مسائية (E)' },
@@ -1231,16 +1311,23 @@
         };
 
         let appState = loadState();
+        window.DEFAULT_STATE_REF = DEFAULT_STATE;
         window.appState = appState;
         let lastClearedBedSnapshot = null;
         let bedSwapSourceId = null;
         let autoSaveIndicatorTimer = null;
+        let currentActiveAlertActionType = null;
 
         function loadState() {
             try {
                 if (window.name && window.name.startsWith('SSO_AUTOSAVE:')) {
                     const parsed = JSON.parse(window.name.slice('SSO_AUTOSAVE:'.length));
-                    return { ...JSON.parse(JSON.stringify(DEFAULT_STATE)), ...parsed };
+                    return {
+                        ...JSON.parse(JSON.stringify(DEFAULT_STATE)),
+                        ...parsed,
+                        alertSettings: { ...DEFAULT_STATE.alertSettings, ...(parsed.alertSettings || {}) },
+                        triggeredAlertKeys: parsed.triggeredAlertKeys || {}
+                    };
                 }
             } catch (e) {}
             return JSON.parse(JSON.stringify(DEFAULT_STATE));
@@ -1280,7 +1367,226 @@
             renderArchiveTab();
         };
 
-        // --- 5. DUTY TIME HELPERS & AUTO-CYCLE (+30 MINS AFTER SHIFT) ---
+        // --- 5. SHIFT SMART ALERTS ENGINE (BEFORE / 1 HOUR BEFORE END / AFTER END) ---
+        function playGentleAlertChime(type = 'info') {
+            if (!appState.alertSettings || !appState.alertSettings.sound) return;
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const ctx = new AudioCtx();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(type === 'warning' ? 660 : 528, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(type === 'warning' ? 880 : 660, ctx.currentTime + 0.18);
+                gain.gain.setValueAtTime(0.08, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.36);
+            } catch (e) {}
+        }
+
+        function sendSystemNotification(title, body) {
+            if (!('Notification' in window)) return;
+            if (Notification.permission === 'granted') {
+                try { new Notification(title, { body }); } catch (e) {}
+            } else if (Notification.permission !== 'denied') {
+                Notification.requestPermission().then(perm => {
+                    if (perm === 'granted') {
+                        try { new Notification(title, { body }); } catch (e) {}
+                    }
+                }).catch(() => {});
+            }
+        }
+
+        function triggerLiveShiftAlertBanner(phase, title, message, actionLabel, actionType, styleType = 'amber') {
+            const banner = document.getElementById('live-shift-alert-banner');
+            const msgEl = document.getElementById('live-alert-message');
+            const actionBtn = document.getElementById('live-alert-action-btn');
+            const iconEl = document.getElementById('live-alert-icon');
+            if (!banner || !msgEl) return;
+
+            currentActiveAlertActionType = actionType;
+            msgEl.textContent = `${title}: ${message}`;
+            if (actionBtn) actionBtn.textContent = actionLabel;
+
+            if (styleType === 'rose') {
+                banner.className = 'mt-2 px-3.5 py-2 rounded-xl border bg-rose-600/20 border-rose-500/40 text-rose-800 dark:text-rose-200 text-xs font-extrabold flex items-center justify-between gap-2';
+                if (iconEl) iconEl.textContent = '⏰';
+            } else if (styleType === 'teal') {
+                banner.className = 'mt-2 px-3.5 py-2 rounded-xl border bg-teal-600/20 border-teal-500/40 text-teal-800 dark:text-teal-200 text-xs font-extrabold flex items-center justify-between gap-2';
+                if (iconEl) iconEl.textContent = '🩺';
+            } else {
+                banner.className = 'mt-2 px-3.5 py-2 rounded-xl border bg-amber-500/20 border-amber-500/40 text-amber-800 dark:text-amber-200 text-xs font-extrabold flex items-center justify-between gap-2';
+                if (iconEl) iconEl.textContent = '🔔';
+            }
+
+            banner.classList.remove('hidden');
+            playGentleAlertChime(styleType === 'rose' ? 'warning' : 'info');
+            sendSystemNotification(title, message);
+        }
+
+        function dismissActiveShiftAlertBanner() {
+            const banner = document.getElementById('live-shift-alert-banner');
+            if (banner) banner.classList.add('hidden');
+        }
+
+        function handleShiftAlertAction() {
+            dismissActiveShiftAlertBanner();
+            if (currentActiveAlertActionType === 'briefing') {
+                switchTab('today');
+            } else if (currentActiveAlertActionType === 'handover') {
+                switchTab('beds');
+                openHandoverModal();
+            } else if (currentActiveAlertActionType === 'wrapup') {
+                openWrapUpModal();
+            }
+        }
+
+        function evaluateShiftSmartAlerts() {
+            if (!appState.alertSettings || !appState.alertSettings.enabled) return;
+
+            const now = new Date();
+            const nowMins = now.getHours() * 60 + now.getMinutes();
+            const todayDateStr = now.toISOString().slice(0, 10);
+            const { dt, remainingMins, isOnShiftNow, isOffDay } = getActiveDutyTiming();
+            const code = appState.activeShift.code || 'N';
+
+            if (isOffDay || code === 'OFF') return;
+
+            const preShiftThreshold = Number(appState.alertSettings.preShiftMinutes || 45);
+            const preEndThreshold = Number(appState.alertSettings.preEndMinutes || 60);
+
+            // 1. تنبيه ما قبل بداية الشفت (خلال آخر 45 دقيقة قبل الدخول)
+            if (!isOnShiftNow && remainingMins > 0 && remainingMins <= preShiftThreshold) {
+                const key = `${todayDateStr}_${code}_PRE_SHIFT`;
+                if (!appState.triggeredAlertKeys[key]) {
+                    appState.triggeredAlertKeys[key] = true;
+                    saveState(false);
+                    triggerLiveShiftAlertBanner(
+                        'PRE_SHIFT',
+                        `تنبيه ما قبل الوردية (${dt.label})`,
+                        `تبدأ ورديتك بعد ${remainingMins} دقيقة (${dt.start}). راجع مهام الدخول وحالة الطريق.`,
+                        'عرض الإحاطة',
+                        'briefing',
+                        'teal'
+                    );
+                }
+            }
+
+            // 2. تنبيه قبل انتهاء الشفت بساعة كاملة (<= 60 دقيقة متبقية)
+            if (isOnShiftNow && remainingMins > 0 && remainingMins <= preEndThreshold) {
+                const key = `${todayDateStr}_${code}_PRE_END_1H`;
+                if (!appState.triggeredAlertKeys[key]) {
+                    appState.triggeredAlertKeys[key] = true;
+                    saveState(false);
+                    triggerLiveShiftAlertBanner(
+                        'PRE_END_1H',
+                        'تنبيه: متبقي أقل من ساعة على نهاية الشفت',
+                        `تنتهي الوردية الساعة ${dt.end}. راجع ملاحظات الأسرة واستعد لملخص التسليم (Handover).`,
+                        'ملخص التسليم',
+                        'handover',
+                        'amber'
+                    );
+                }
+            }
+
+            // 3. تنبيه بعد انتهاء الشفت مباشرة (0 إلى 25 دقيقة بعد وقت النهاية)
+            if (appState.alertSettings.postEndAlert) {
+                const endMins = parseHHMMToMinutes(dt.end);
+                const minsAfterEnd = (nowMins - endMins + 1440) % 1440;
+                if (!isOnShiftNow && minsAfterEnd >= 0 && minsAfterEnd <= 25) {
+                    const key = `${todayDateStr}_${code}_POST_END`;
+                    if (!appState.triggeredAlertKeys[key]) {
+                        appState.triggeredAlertKeys[key] = true;
+                        saveState(false);
+                        triggerLiveShiftAlertBanner(
+                            'POST_END',
+                            'انتهى وقت الوردية — قوّاك الله!',
+                            `يرجى اعتماد عدد المرضى وإغلاق الشفت قبل الحفظ والتصفير التلقائي بعد ${Math.max(1, 30 - minsAfterEnd)} دقيقة.`,
+                            'إغلاق الشفت الآن',
+                            'wrapup',
+                            'rose'
+                        );
+                    }
+                }
+            }
+        }
+
+        function openShiftAlertsModal() {
+            const s = appState.alertSettings || DEFAULT_STATE.alertSettings;
+            openModal('إعدادات التنبيهات الذكية للمناوبات', `
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between p-3 rounded-xl bg-slate-100 dark:bg-night-800">
+                        <div>
+                            <div class="font-bold">تفعيل تنبيهات الورديات التلقائية</div>
+                            <div class="text-[11px] text-slate-500">قبل الشفت • قبل النهاية بساعة • بعد انتهاء الشفت</div>
+                        </div>
+                        <input id="alert-enabled-chk" type="checkbox" ${s.enabled ? 'checked' : ''} onchange="saveAlertSettingsLive()" class="w-5 h-5 accent-teal-600">
+                    </div>
+
+                    <div class="flex items-center justify-between p-3 rounded-xl bg-slate-100 dark:bg-night-800">
+                        <span class="font-bold">نغمة تنبيه صوتية لطيفة</span>
+                        <input id="alert-sound-chk" type="checkbox" ${s.sound ? 'checked' : ''} onchange="saveAlertSettingsLive()" class="w-5 h-5 accent-teal-600">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div class="p-3 rounded-xl bg-slate-100 dark:bg-night-800">
+                            <label class="font-bold block mb-1">تنبيه قبل بداية الشفت:</label>
+                            <select id="alert-pre-mins" onchange="saveAlertSettingsLive()" class="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-night-900 font-bold">
+                                <option value="30" ${s.preShiftMinutes == 30 ? 'selected' : ''}>قبل 30 دقيقة</option>
+                                <option value="45" ${s.preShiftMinutes == 45 ? 'selected' : ''}>قبل 45 دقيقة</option>
+                                <option value="60" ${s.preShiftMinutes == 60 ? 'selected' : ''}>قبل ساعة (60د)</option>
+                            </select>
+                        </div>
+                        <div class="p-3 rounded-xl bg-slate-100 dark:bg-night-800">
+                            <label class="font-bold block mb-1">تنبيه قبل نهاية الشفت:</label>
+                            <select id="alert-pre-end-mins" onchange="saveAlertSettingsLive()" class="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-night-900 font-bold">
+                                <option value="60" ${s.preEndMinutes == 60 ? 'selected' : ''}>قبل ساعة (60 دقيقة)</option>
+                                <option value="45" ${s.preEndMinutes == 45 ? 'selected' : ''}>قبل 45 دقيقة</option>
+                                <option value="30" ${s.preEndMinutes == 30 ? 'selected' : ''}>قبل 30 دقيقة</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between p-3 rounded-xl bg-slate-100 dark:bg-night-800">
+                        <span class="font-bold">تنبيه فور انتهاء الشفت لإغلاق اليوم</span>
+                        <input id="alert-post-end-chk" type="checkbox" ${s.postEndAlert ? 'checked' : ''} onchange="saveAlertSettingsLive()" class="w-5 h-5 accent-teal-600">
+                    </div>
+
+                    <div class="pt-2 border-t border-slate-100 dark:border-night-800">
+                        <div class="text-[11px] font-bold text-slate-500 mb-2">تجربة فورية للتنبيهات الثلاثة:</div>
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <button onclick="closeModal(); triggerLiveShiftAlertBanner('TEST_PRE', 'تجربة: تنبيه قبل الشفت', 'تبدأ ورديتك قريباً — راجع الإحاطة والمهام.', 'عرض الإحاطة', 'briefing', 'teal')" class="py-2 px-2 rounded-xl bg-teal-600/15 text-teal-700 dark:text-teal-300 font-bold text-[11px]">
+                                1. قبل الشفت
+                            </button>
+                            <button onclick="closeModal(); triggerLiveShiftAlertBanner('TEST_1H', 'تجربة: متبقي ساعة', 'متبقي ساعة واحدة على نهاية الشفت — جهّز التسليم.', 'ملخص التسليم', 'handover', 'amber')" class="py-2 px-2 rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-300 font-bold text-[11px]">
+                                2. قبل النهاية 1س
+                            </button>
+                            <button onclick="closeModal(); triggerLiveShiftAlertBanner('TEST_POST', 'تجربة: انتهى الشفت', 'انتهى وقت الوردية — اعتمد عدد المرضى وأغلق الشفت.', 'إغلاق الشفت', 'wrapup', 'rose')" class="py-2 px-2 rounded-xl bg-rose-500/15 text-rose-700 dark:text-rose-300 font-bold text-[11px]">
+                                3. بعد الشفت
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `);
+        }
+
+        function saveAlertSettingsLive() {
+            appState.alertSettings = {
+                enabled: document.getElementById('alert-enabled-chk').checked,
+                sound: document.getElementById('alert-sound-chk').checked,
+                preShiftMinutes: parseInt(document.getElementById('alert-pre-mins').value, 10) || 45,
+                preEndMinutes: parseInt(document.getElementById('alert-pre-end-mins').value, 10) || 60,
+                postEndAlert: document.getElementById('alert-post-end-chk').checked
+            };
+            saveState();
+            showToast('تم حفظ إعدادات التنبيهات تلقائياً', 'success');
+        }
+
+        // --- 6. DUTY TIME HELPERS & AUTO-CYCLE (+30 MINS AFTER SHIFT) ---
         function parseHHMMToMinutes(hhmm) {
             const parts = String(hhmm || '00:00').split(':');
             const h = parseInt(parts[0], 10) || 0;
@@ -1413,6 +1719,7 @@
             applyAdaptiveTheme();
             updateHUD();
             renderTodayTab();
+            evaluateShiftSmartAlerts();
             showToast(code === 'AUTO' ? 'تم تفعيل الوضع التلقائي حسب الوقت والجدول' : `تم التبديل إلى ${dt ? dt.label : code}`, 'info');
         }
 
@@ -1473,7 +1780,7 @@
             }
         }
 
-        // --- 6. SHIFT-AWARE ADAPTIVE THEME & HUD ---
+        // --- 7. SHIFT-AWARE ADAPTIVE THEME & HUD ---
         function applyAdaptiveTheme() {
             const hour = new Date().getHours();
             const isNightTime = hour >= 20 || hour < 6 || appState.activeShift.code === 'N';
@@ -1582,7 +1889,7 @@
             updateHUD();
         }
 
-        // --- 7. NAVIGATION ---
+        // --- 8. NAVIGATION ---
         function switchTab(tabName) {
             document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
             const target = document.getElementById(`tab-${tabName}`);
@@ -1604,7 +1911,7 @@
             if (tabName === 'archive') renderArchiveTab();
         }
 
-        // --- 8. TAB 1: TODAY, HYDRATION & EDITABLE FAMILY SYNC ---
+        // --- 9. TAB 1: TODAY, HYDRATION & EDITABLE FAMILY SYNC ---
         function adjustHydration(delta) {
             appState.hydration.cups = Math.max(0, Math.min(16, appState.hydration.cups + delta));
             saveState();
@@ -1831,7 +2138,7 @@
             showToast('تم نسخ ملخص الأسرة إلى الحافظة', 'success');
         }
 
-        // --- 9. TAB 2: INTERACTIVE BEDS (10 FIXED + RENAME + ADD/DELETE) ---
+        // --- 10. TAB 2: INTERACTIVE BEDS (10 FIXED + RENAME + ADD/DELETE) ---
         function renderBedsGrid() {
             const grid = document.getElementById('beds-grid');
             const blurClass = appState.privacyBlur ? 'privacy-blur' : '';
@@ -2151,7 +2458,7 @@
             showToast('تم تفريغ جميع الأسرة بنجاح لبدء وردية نظيفة', 'success');
         }
 
-        // --- 10. TAB 3: ONE-TAP PROCEDURE QUICK PILLS ---
+        // --- 11. TAB 3: ONE-TAP PROCEDURE QUICK PILLS ---
         function renderProceduresTab() {
             const pillsGrid = document.getElementById('procedure-pills-grid');
             pillsGrid.innerHTML = appState.procedureCatalog.map(proc => {
@@ -2244,7 +2551,7 @@
             renderProceduresTab();
         }
 
-        // --- 11. TAB 4: SMART SCHEDULE PARSER + TODAY INDICATOR + ARCHIVE SYNC ---
+        // --- 12. TAB 4: SMART SCHEDULE PARSER + TODAY INDICATOR + ARCHIVE SYNC ---
         function renderParserTab() {
             document.getElementById('target-name-input').value = appState.staffName;
             document.getElementById('parsed-owner-label').textContent = appState.staffName;
@@ -2579,6 +2886,7 @@
                         renderTodayTab();
                         renderParserTab();
                         renderArchiveTab();
+                        evaluateShiftSmartAlerts();
                         const dutyNote = foundDutyTimes ? ' • وتم ربط أوقات الورديات (Duty Time) تلقائياً' : '';
                         showParserDiagnostics(
                             `تم الاستخراج والتحديث التلقائي للأرشيف من (${sourceLabel}) — المطابقة: "${String(row[nameColIdx]).trim()}" • الفترة: ${appState.periodLabel}${dutyNote}`
@@ -2718,7 +3026,7 @@
             }
         }
 
-        // --- 12. TAB 5: FATIGUE ANALYZER & WHAT-IF SWAP SIMULATOR ---
+        // --- 13. TAB 5: FATIGUE ANALYZER & WHAT-IF SWAP SIMULATOR ---
         function analyzeScheduleMetrics(scheduleArr) {
             let maxNightStreak = 0, curNight = 0, shortTurnarounds = 0, weekendShifts = 0, totalWork = 0;
 
@@ -2858,7 +3166,7 @@
             showToast('تم نسخ رسالة التبديل للزميل', 'success');
         }
 
-        // --- 13. TAB 6: MONTHLY ARCHIVE & ANNUAL ANALYTICS ---
+        // --- 14. TAB 6: MONTHLY ARCHIVE & ANNUAL ANALYTICS ---
         function calcMonthHours(m) {
             return (m.D * appState.shiftHours.D) + (m.E * appState.shiftHours.E) + (m.N * appState.shiftHours.N) + (m.overtime || 0);
         }
@@ -3210,35 +3518,75 @@
             document.getElementById('app-modal').classList.add('hidden');
         }
 
-        function showToast(msg, type = 'info') {
-            const container = document.getElementById('toast-container');
-            const el = document.createElement('div');
-            const bg = type === 'success' ? 'bg-emerald-600' : type === 'warning' ? 'bg-amber-600' : 'bg-slate-800';
-            el.className = `${bg} text-white px-4 py-2.5 rounded-xl shadow-lg text-xs font-bold transition-all`;
-            el.textContent = msg;
-            container.appendChild(el);
-            setTimeout(() => el.remove(), 3500);
-        }
-
         function copyToClipboard(text) {
             const ta = document.createElement('textarea');
             ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
             document.body.appendChild(ta);
             ta.select();
-            document.execCommand('copy');
+            try {
+                document.execCommand('copy');
+            } catch (e) {}
             document.body.removeChild(ta);
         }
 
-        // --- 14. INITIALIZE ON LOAD ---
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const toast = document.createElement('div');
+            const colorClass = type === 'success'
+                ? 'bg-emerald-600 text-white border-emerald-400'
+                : type === 'warning'
+                    ? 'bg-amber-600 text-white border-amber-400'
+                    : 'bg-slate-900 text-white border-slate-700';
+            toast.className = `px-4 py-2.5 rounded-2xl border shadow-xl text-xs font-extrabold transition-all duration-300 ${colorClass}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // --- 15. AUTO-HIDE HEADER ON SCROLL & INITIALIZE ON LOAD ---
+        function initSmartScrollHeader() {
+            const header = document.getElementById('main-sticky-header');
+            if (!header) return;
+            let lastScrollY = window.scrollY;
+            let ticking = false;
+
+            window.addEventListener('scroll', () => {
+                if (!ticking) {
+                    window.requestAnimationFrame(() => {
+                        const currentScrollY = window.scrollY;
+                        if (currentScrollY <= 25) {
+                            header.style.transform = 'translateY(0)';
+                        } else if (currentScrollY > lastScrollY + 8) {
+                            header.style.transform = 'translateY(-100%)';
+                        } else if (currentScrollY < lastScrollY - 8) {
+                            header.style.transform = 'translateY(0)';
+                        }
+                        lastScrollY = currentScrollY;
+                        ticking = false;
+                    });
+                    ticking = true;
+                }
+            }, { passive: true });
+        }
+
         window.onload = function() {
             initEmbeddedPWA();
+            initSmartScrollHeader();
             syncParsedScheduleToArchiveAuto(true);
             document.getElementById('header-today-date').textContent = formatGregorianFullDate(new Date());
             applyAdaptiveTheme();
             checkShiftAutoSaveAndResetCycle();
+            evaluateShiftSmartAlerts();
             setInterval(() => {
                 updateHUD();
                 applyAdaptiveTheme();
+                evaluateShiftSmartAlerts();
             }, 15000);
             setInterval(checkShiftAutoSaveAndResetCycle, 60000);
             updateHUD();

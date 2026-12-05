@@ -988,7 +988,44 @@
 
         function encodeShareHashFromState() {
             try {
-                const compact = buildCompactSyncPayload();
+                const st = window.appState || {};
+                const compact = {
+                    s: st.staffName || 'Rayan Khan',
+                    p: st.periodLabel || '31 يوماً',
+                    sh: (Array.isArray(st.parsedSchedule) ? st.parsedSchedule : []).map(d => ({
+                        d: d.day,
+                        m: typeof d.monthIndex === 'number' ? d.monthIndex : new Date().getMonth(),
+                        g: d.gregorianLabel || '',
+                        w: d.weekday || '',
+                        r: d.raw || d.normalized || 'OFF',
+                        n: d.normalized || 'OFF'
+                    })),
+                    dt: st.dutyTimes || {},
+                    ac: st.activeShift || {},
+                    tk: st.tasks || [],
+                    fm: st.familyEvents || [],
+                    bd: (st.beds || []).map(b => ({
+                        id: b.id,
+                        nm: b.name,
+                        fx: b.isFixed !== false,
+                        nt: b.note || '',
+                        tg: b.tag || '',
+                        al: b.alert || ''
+                    })),
+                    pr: st.shiftProcedures || [],
+                    ap: st.annualProcedureCounts || {},
+                    ar: (st.monthlyArchive || []).map(m => ({
+                        k: m.key,
+                        nm: m.name,
+                        sh: m.shifts || 0,
+                        D: m.D || 0,
+                        E: m.E || 0,
+                        N: m.N || 0,
+                        pt: m.patients || 0,
+                        ov: m.overtime || 0,
+                        au: !!m.autoSyncedFromSchedule
+                    }))
+                };
                 const jsonStr = JSON.stringify(compact);
                 const bytes = new TextEncoder().encode(jsonStr);
                 let binary = '';
@@ -1001,21 +1038,94 @@
             }
         }
 
+        function expandCompactPacketIfNeeded(obj) {
+            if (!obj || typeof obj !== 'object') return null;
+            if (!obj.sh && !obj.ar && (obj.parsedSchedule || obj.monthlyArchive)) {
+                return obj;
+            }
+            const def = window.DEFAULT_STATE_REF || {};
+            const nowYear = new Date().getFullYear();
+            const nowMonth = new Date().getMonth();
+            const weekdaysAr = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+            const monthsAr = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+
+            const parsedSchedule = Array.isArray(obj.sh) ? obj.sh.map(item => {
+                const dayNum = item.d || 1;
+                const mIdx = typeof item.m === 'number' ? item.m : nowMonth;
+                const dObj = new Date(nowYear, mIdx, dayNum);
+                return {
+                    day: dayNum,
+                    monthIndex: mIdx,
+                    gregorianLabel: item.g || `${dayNum} ${monthsAr[mIdx]}`,
+                    weekday: item.w || weekdaysAr[dObj.getDay()],
+                    dateLabel: `${dayNum}`,
+                    raw: item.r || 'OFF',
+                    normalized: item.n || item.r || 'OFF'
+                };
+            }) : undefined;
+
+            const beds = Array.isArray(obj.bd) ? obj.bd.map(b => ({
+                id: b.id,
+                name: b.nm || 'Bed',
+                isFixed: b.fx !== false,
+                note: b.nt || '',
+                tag: b.tg || '',
+                alert: b.al || '',
+                updatedAt: null
+            })) : undefined;
+
+            const monthlyArchive = Array.isArray(obj.ar) ? obj.ar.map(m => ({
+                key: m.k,
+                name: m.nm,
+                shifts: m.sh || 0,
+                D: m.D || 0,
+                E: m.E || 0,
+                N: m.N || 0,
+                patients: m.pt || 0,
+                overtime: m.ov || 0,
+                autoSyncedFromSchedule: !!m.au
+            })) : undefined;
+
+            return {
+                ...def,
+                staffName: obj.s || 'Rayan Khan',
+                periodLabel: obj.p || '31 يوماً',
+                parsedSchedule,
+                dutyTimes: obj.dt && Object.keys(obj.dt).length ? obj.dt : def.dutyTimes,
+                activeShift: obj.ac && Object.keys(obj.ac).length ? obj.ac : def.activeShift,
+                tasks: Array.isArray(obj.tk) ? obj.tk : [],
+                familyEvents: Array.isArray(obj.fm) ? obj.fm : [],
+                beds,
+                shiftProcedures: Array.isArray(obj.pr) ? obj.pr : [],
+                annualProcedureCounts: obj.ap || {},
+                monthlyArchive
+            };
+        }
+
         function decodeShareHashToState(rawInput) {
             if (!rawInput) return null;
             let cleaned = String(rawInput).trim();
             if (!cleaned) return null;
 
-            const hashIdx = cleaned.indexOf('#syncdata=');
-            if (hashIdx !== -1) {
-                cleaned = cleaned.slice(hashIdx + '#syncdata='.length).trim();
-            } else if (cleaned.startsWith('SSO_PKT:')) {
-                cleaned = cleaned.slice('SSO_PKT:'.length).trim();
+            const pktMarkerIdx = cleaned.indexOf('SSO_PKT:');
+            if (pktMarkerIdx !== -1) {
+                cleaned = cleaned.slice(pktMarkerIdx + 'SSO_PKT:'.length).trim();
+            } else {
+                const hashIdx = cleaned.indexOf('#syncdata=');
+                if (hashIdx !== -1) {
+                    cleaned = cleaned.slice(hashIdx + '#syncdata='.length).trim();
+                }
+            }
+
+            cleaned = cleaned.replace(/^["']+|["']+$/g, '').trim();
+            const endIdx = cleaned.indexOf('::END');
+            if (endIdx !== -1) {
+                cleaned = cleaned.slice(0, endIdx).trim();
             }
 
             if (cleaned.startsWith('{') && cleaned.endsWith('}')) {
                 const obj = JSON.parse(cleaned);
-                if (obj && typeof obj === 'object') return obj;
+                return expandCompactPacketIfNeeded(obj);
             }
 
             let b64 = cleaned.replace(/-/g, '+').replace(/_/g, '/').replace(/\s+/g, '');
@@ -1029,9 +1139,33 @@
             }
             const jsonStr = new TextDecoder().decode(bytes);
             const parsed = JSON.parse(jsonStr);
-            if (!parsed || typeof parsed !== 'object') return null;
-            return parsed;
+            return expandCompactPacketIfNeeded(parsed);
         }
+
+        window.validatePacketInputLive = function() {
+            const inputEl = document.getElementById('instant-packet-input');
+            const statusEl = document.getElementById('packet-validation-status');
+            if (!inputEl || !statusEl) return;
+            const val = inputEl.value.trim();
+            if (!val) {
+                statusEl.textContent = '';
+                return;
+            }
+            try {
+                const decoded = decodeShareHashToState(val);
+                if (decoded) {
+                    const daysLen = Array.isArray(decoded.parsedSchedule) ? decoded.parsedSchedule.length : 0;
+                    statusEl.className = 'text-[11px] font-bold text-emerald-600 dark:text-emerald-400';
+                    statusEl.textContent = `✓ الحزمة سليمة ومكتملة (${decoded.staffName || 'الجدول'} • ${daysLen} يوم)`;
+                } else {
+                    statusEl.className = 'text-[11px] font-bold text-rose-500';
+                    statusEl.textContent = '✕ الحزمة ناقصة أو غير مكتملة — أعد نسخها كاملة';
+                }
+            } catch (e) {
+                statusEl.className = 'text-[11px] font-bold text-rose-500';
+                statusEl.textContent = '✕ الحزمة غير مكتملة وقت النسخ/اللصق — اضغط "نسخ الحزمة" مرة أخرى';
+            }
+        };
 
         window.copyInstantDataPacket = function() {
             const encoded = encodeShareHashFromState();
@@ -1039,10 +1173,14 @@
                 window.showToast('تعذّر تجهيز حزمة البيانات', 'warning');
                 return;
             }
-            const packetStr = `SSO_PKT:${encoded}`;
+            const packetStr = `SSO_PKT:${encoded}::END`;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(packetStr).catch(() => {});
+            }
             window.copyToClipboard(packetStr);
             const inputEl = document.getElementById('instant-packet-input');
             if (inputEl) inputEl.value = packetStr;
+            window.validatePacketInputLive();
             window.showToast('تم نسخ حزمة البيانات الكاملة — الصقها في الجهاز الثاني واضغط "تطبيق الحزمة"', 'success');
         };
 
@@ -1056,7 +1194,7 @@
             try {
                 const decoded = decodeShareHashToState(rawVal);
                 if (!decoded) {
-                    window.showToast('حزمة البيانات غير صالحة — تأكد من نسخها كاملة من الجهاز الأول', 'warning');
+                    window.showToast('النص المنسوخ غير مكتمل — تأكد من نسخ كامل النص حتى نهايته', 'warning');
                     return;
                 }
                 isApplyingRemoteUpdate = true;
@@ -1066,9 +1204,9 @@
                     window.refreshAllUIFromState();
                 }
                 window.closeModal();
-                window.showToast('تم تطبيق حزمة البيانات وتحديث الجدول وكافة الأقسام بنجاح ✓', 'success');
+                window.showToast('تم تطبيق الحزمة وتحديث الجدول وكافة الأقسام بنجاح ✓', 'success');
             } catch (err) {
-                window.showToast('حزمة البيانات غير صالحة — تأكد من نسخ النص كاملاً دون اقتطاع', 'warning');
+                window.showToast('النص المنسوخ غير مكتمل أو حدث انقطاع أثناء النسخ/اللصق', 'warning');
             } finally {
                 isApplyingRemoteUpdate = false;
             }
@@ -1303,13 +1441,14 @@
                     </div>
                     <div class="pt-2 border-t border-slate-100 dark:border-night-800 space-y-2">
                         <div class="flex items-center justify-between">
-                            <span class="font-bold text-[11px] text-teal-600 dark:text-teal-400">نقل فوري مضمون 100% (حزمة البيانات الكاملة):</span>
-                            <button onclick="window.copyInstantDataPacket()" class="px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-extrabold text-[11px]">نسخ حزمة البيانات</button>
+                            <span class="font-bold text-[11px] text-teal-600 dark:text-teal-400">نقل فوري مضمون 100% (حزمة البيانات المضغوطة):</span>
+                            <button onclick="window.copyInstantDataPacket()" class="px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-extrabold text-[11px]">نسخ الحزمة</button>
                         </div>
                         <div class="flex gap-2">
-                            <input id="instant-packet-input" type="text" placeholder="الصق حزمة البيانات المنسوخة من الجهاز الأول هنا..." class="flex-1 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-night-800 border border-slate-300 dark:border-night-700 text-xs">
+                            <input id="instant-packet-input" type="text" oninput="window.validatePacketInputLive()" onchange="window.validatePacketInputLive()" placeholder="الصق الحزمة المنسوخة من الجهاز الأول هنا..." class="flex-1 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-night-800 border border-slate-300 dark:border-night-700 text-xs">
                             <button onclick="window.applyInstantDataPacket()" class="px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-extrabold text-xs">تطبيق الحزمة</button>
                         </div>
+                        <div id="packet-validation-status" class="text-[11px] min-h-[16px]"></div>
                         <button onclick="window.copyToClipboard('${shareUrl}'); window.showToast('تم نسخ رابط الفتح المباشر بالبيانات', 'success')" class="w-full py-2 rounded-xl bg-slate-100 dark:bg-night-800 hover:bg-slate-200 dark:hover:bg-night-700 font-bold text-xs">
                             نسخ رابط مباشر يفتح بنفس البيانات على الجهاز الثاني
                         </button>

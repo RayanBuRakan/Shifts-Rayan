@@ -79,7 +79,7 @@
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-night-950 dark:text-slate-100 min-h-screen pb-24">
 
-    <!-- ==================== شاشة الترحيب الذكية (10 ثوانٍ + النبض الحي + أوف داي والمناوبة القادمة) ==================== -->
+    <!-- ==================== شاشة الترحيب الذكية ==================== -->
     <div id="welcome-splash" class="fixed inset-0 z-[100] bg-night-950/98 backdrop-blur-xl flex flex-col items-center justify-center p-5 transition-opacity duration-500">
         <div class="w-full max-w-md bg-night-900/95 border border-night-800 rounded-3xl p-6 shadow-2xl text-center relative overflow-hidden">
             <div class="absolute -top-24 -right-24 w-48 h-48 bg-teal-500/15 rounded-full blur-3xl pointer-events-none"></div>
@@ -138,7 +138,7 @@
                 </button>
             </div>
 
-            <!-- مؤشر الإغلاق التلقائي (10 ثوانٍ) -->
+            <!-- مؤشر الإغلاق التلقائي -->
             <div class="space-y-1.5">
                 <div class="w-full h-1.5 bg-night-800 rounded-full overflow-hidden">
                     <div id="splash-auto-bar" class="h-full bg-gradient-to-l from-teal-400 to-indigo-400 rounded-full transition-all duration-100" style="width: 100%"></div>
@@ -151,7 +151,7 @@
         </div>
     </div>
 
-    <!-- ==================== الشريط العلوي + عدّاد الشفت الحي (LIVE SHIFT HUD) ==================== -->
+    <!-- ==================== الشريط العلوي + عدّاد الشفت الحي ==================== -->
     <header id="main-sticky-header" class="sticky top-0 z-40 bg-white/95 dark:bg-night-900/95 backdrop-blur-md border-b border-slate-200 dark:border-night-800 shadow-sm no-print transition-transform duration-300 ease-in-out will-change-transform">
         <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5">
             <div class="flex items-center justify-between gap-2 flex-wrap">
@@ -202,7 +202,7 @@
                 </div>
             </div>
 
-            <!-- شريط التنبيه النشط للشفت (قبل / قبل النهاية بساعة / بعد النهاية) -->
+            <!-- شريط التنبيه النشط للشفت -->
             <div id="live-shift-alert-banner" class="hidden mt-2 px-3.5 py-2 rounded-xl border text-xs font-extrabold flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
                     <span id="live-alert-icon">🔔</span>
@@ -286,7 +286,7 @@
     <!-- ==================== المحتوى الرئيسي للتطبيق ==================== -->
     <main class="max-w-7xl mx-auto px-3 sm:px-6 pt-4 space-y-5">
 
-        <!-- 1. تبويب اليوم والإحاطة الذكية + الترطيب والوقود البدني + منسّق الأسرة -->
+        <!-- 1. تبويب اليوم والإحاطة الذكية -->
         <section id="tab-today" class="tab-panel space-y-4">
             <div class="bg-gradient-to-l from-teal-900/20 via-slate-900/5 to-indigo-900/20 dark:from-teal-950/50 dark:via-night-900 dark:to-indigo-950/40 rounded-2xl p-4 sm:p-5 border border-teal-500/30 shadow-sm">
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -325,7 +325,6 @@
 
             <!-- متتبع الترطيب والوقود البدني للشفت + منسّق الأسرة والمنزل -->
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <!-- 1. متتبع الترطيب والوقود البدني للشفت -->
                 <div class="bg-white dark:bg-night-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-night-800 shadow-sm">
                     <div class="flex items-center justify-between mb-3">
                         <h2 class="text-base font-extrabold flex items-center gap-2">
@@ -363,7 +362,6 @@
                     <div id="smart-tasks-list" class="space-y-2"></div>
                 </div>
 
-                <!-- 2. منسّق الأسرة والمنزل -->
                 <div class="bg-white dark:bg-night-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-night-800 shadow-sm">
                     <div class="flex items-center justify-between mb-3 gap-2 flex-wrap">
                         <h2 class="text-base font-extrabold flex items-center gap-2">
@@ -700,7 +698,7 @@
         </section>
     </main>
 
-    <!-- ==================== نافذة منبثقة تفاعلية عامة (Modal) ==================== -->
+    <!-- ==================== نافذة منبثقة تفاعلية عامة ==================== -->
     <div id="app-modal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-3">
         <div class="bg-white dark:bg-night-900 border border-slate-200 dark:border-night-700 rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-4">
             <div class="flex items-center justify-between border-b border-slate-100 dark:border-night-800 pb-2.5">
@@ -711,7 +709,7 @@
         </div>
     </div>
 
-    <!-- ==================== إشعار عائم سريع (Toast) ==================== -->
+    <!-- ==================== إشعار عائم سريع ==================== -->
     <div id="toast-container" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 space-y-2 pointer-events-none"></div>
 
     <!-- ==================== وحدة المزامنة السحابية والاحتياطية بين الأجهزة ==================== -->
@@ -727,184 +725,242 @@
         let syncPushTimeout = null;
         let lastAppliedTimestamp = 0;
         let relayPollTimer = null;
+        let activeSyncBlobUrl = '';
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'smart-shift-orchestrator-default';
-        const RELAY_ENDPOINT = 'https://kvdb.io/bucket/ShiftSyncRay26/';
+        const NTFY_BASE_URL = 'https://ntfy.sh/';
+        const JSONBLOB_API_URL = 'https://jsonblob.com/api/jsonBlob';
 
         function getOrCreateSyncRoomCode() {
             const urlParams = new URLSearchParams(window.location.search);
-            const urlCode = urlParams.get('sync');
-            if (urlCode && urlCode.trim().length >= 4) {
-                const clean = urlCode.trim().toUpperCase();
-                window._activeSyncCode = clean;
+            const paramCode = urlParams.get('sync');
+            if (paramCode && paramCode.trim()) {
+                const clean = paramCode.trim().toUpperCase();
+                window.name = 'SSO_ROOM:' + clean + '|' + (window.name || '');
                 return clean;
             }
-            if (!window._activeSyncCode) {
-                window._activeSyncCode = 'RAYAN-' + Math.random().toString(36).substring(2, 6).toUpperCase();
+            if (window.name && window.name.includes('SSO_ROOM:')) {
+                const match = window.name.match(/SSO_ROOM:([A-Z0-9-]+)/);
+                if (match && match[1]) return match[1];
             }
-            return window._activeSyncCode;
+            const randNum = Math.floor(100 + Math.random() * 900);
+            const generated = `RAYAN-W${randNum}`;
+            window.name = 'SSO_ROOM:' + generated + '|' + (window.name || '');
+            return generated;
         }
 
-        function updateCloudSyncIndicator(status, labelText) {
+        function setSyncRoomCode(code) {
+            const clean = String(code || '').trim().toUpperCase();
+            if (!clean) return;
+            const stripped = (window.name || '').replace(/SSO_ROOM:[A-Z0-9-]+\|?/g, '');
+            window.name = `SSO_ROOM:${clean}|${stripped}`;
+        }
+
+        function updateCloudSyncIndicator(statusText, detailLabel = '') {
             const dot = document.getElementById('cloud-sync-dot');
-            const lbl = document.getElementById('cloud-sync-label');
-            if (!dot || !lbl) return;
-            if (status === 'connected') {
-                dot.className = 'w-2 h-2 rounded-full bg-emerald-400 pulse-dot';
-                lbl.textContent = labelText || `متزامن • ${getOrCreateSyncRoomCode()}`;
-            } else if (status === 'syncing') {
+            const label = document.getElementById('cloud-sync-label');
+            if (!dot || !label) return;
+
+            if (statusText === 'connected') {
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+                label.textContent = detailLabel || 'حفظ تلقائي نشط';
+            } else if (statusText === 'syncing') {
                 dot.className = 'w-2 h-2 rounded-full bg-sky-400 animate-ping';
-                lbl.textContent = 'جاري المزامنة...';
+                label.textContent = detailLabel || 'جاري الحفظ والمزامنة...';
             } else {
                 dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
-                lbl.textContent = labelText || 'حفظ تلقائي نشط';
+                label.textContent = detailLabel || 'حفظ تلقائي نشط';
             }
         }
 
         function buildCompactSyncPayload() {
             const st = window.appState || {};
-            const cleanParsed = (st.parsedSchedule || []).map(d => ({
-                day: d.day,
-                monthIndex: d.monthIndex,
-                gregorianLabel: d.gregorianLabel,
-                weekday: d.weekday,
-                raw: d.raw,
-                normalized: d.normalized
-            }));
-            return JSON.stringify({
-                ...st,
-                parsedSchedule: cleanParsed
-            });
+            const def = window.DEFAULT_STATE_REF || {};
+            return {
+                staffName: st.staffName || 'Rayan Khan',
+                themeMode: st.themeMode || 'auto',
+                privacyBlur: !!st.privacyBlur,
+                periodLabel: st.periodLabel || '31 يوماً',
+                lastAutoCycleKey: st.lastAutoCycleKey || '',
+                alertSettings: st.alertSettings || def.alertSettings,
+                dutyTimes: st.dutyTimes || def.dutyTimes,
+                shiftHours: st.shiftHours || def.shiftHours,
+                activeShift: st.activeShift || def.activeShift,
+                hydration: st.hydration || def.hydration,
+                shiftDictionary: st.shiftDictionary || def.shiftDictionary,
+                parsedSchedule: Array.isArray(st.parsedSchedule) ? st.parsedSchedule : [],
+                tasks: Array.isArray(st.tasks) ? st.tasks : [],
+                familyEvents: Array.isArray(st.familyEvents) ? st.familyEvents : [],
+                beds: Array.isArray(st.beds) ? st.beds : [],
+                procedureCatalog: Array.isArray(st.procedureCatalog) ? st.procedureCatalog : [],
+                shiftProcedures: Array.isArray(st.shiftProcedures) ? st.shiftProcedures : [],
+                annualProcedureCounts: st.annualProcedureCounts || {},
+                archivedBedLogs: Array.isArray(st.archivedBedLogs) ? st.archivedBedLogs.slice(0, 15) : [],
+                monthlyArchive: Array.isArray(st.monthlyArchive) ? st.monthlyArchive : []
+            };
         }
 
-        function mergeRemoteStateSafely(remoteState) {
-            const base = JSON.parse(JSON.stringify(window.DEFAULT_STATE_REF || window.appState));
+        function mergeRemoteStateSafely(remoteData) {
+            if (!remoteData || typeof remoteData !== 'object') return;
+            const current = window.appState || {};
+            const def = window.DEFAULT_STATE_REF || {};
+
             const merged = {
-                ...base,
-                ...remoteState,
-                alertSettings: { ...base.alertSettings, ...(remoteState.alertSettings || {}) },
-                dutyTimes: { ...base.dutyTimes, ...(remoteState.dutyTimes || {}) },
-                shiftHours: { ...base.shiftHours, ...(remoteState.shiftHours || {}) },
-                activeShift: { ...base.activeShift, ...(remoteState.activeShift || {}) },
-                hydration: { ...base.hydration, ...(remoteState.hydration || {}) },
-                shiftDictionary: { ...base.shiftDictionary, ...(remoteState.shiftDictionary || {}) },
-                annualProcedureCounts: { ...(remoteState.annualProcedureCounts || {}) },
-                parsedSchedule: Array.isArray(remoteState.parsedSchedule) && remoteState.parsedSchedule.length ? remoteState.parsedSchedule : base.parsedSchedule,
-                tasks: Array.isArray(remoteState.tasks) ? remoteState.tasks : [],
-                familyEvents: Array.isArray(remoteState.familyEvents) ? remoteState.familyEvents : [],
-                beds: Array.isArray(remoteState.beds) && remoteState.beds.length ? remoteState.beds : base.beds,
-                bedChangeTimestamps: Array.isArray(remoteState.bedChangeTimestamps) ? remoteState.bedChangeTimestamps : [],
-                procedureCatalog: Array.isArray(remoteState.procedureCatalog) && remoteState.procedureCatalog.length ? remoteState.procedureCatalog : base.procedureCatalog,
-                shiftProcedures: Array.isArray(remoteState.shiftProcedures) ? remoteState.shiftProcedures : [],
-                archivedBedLogs: Array.isArray(remoteState.archivedBedLogs) ? remoteState.archivedBedLogs : [],
-                monthlyArchive: Array.isArray(remoteState.monthlyArchive) && remoteState.monthlyArchive.length === 12 ? remoteState.monthlyArchive : base.monthlyArchive
+                ...def,
+                ...current,
+                ...remoteData,
+                alertSettings: {
+                    ...(def.alertSettings || {}),
+                    ...(current.alertSettings || {}),
+                    ...(remoteData.alertSettings || {})
+                },
+                dutyTimes: {
+                    ...(def.dutyTimes || {}),
+                    ...(current.dutyTimes || {}),
+                    ...(remoteData.dutyTimes || {})
+                },
+                shiftHours: {
+                    ...(def.shiftHours || {}),
+                    ...(current.shiftHours || {}),
+                    ...(remoteData.shiftHours || {})
+                },
+                activeShift: {
+                    ...(def.activeShift || {}),
+                    ...(current.activeShift || {}),
+                    ...(remoteData.activeShift || {})
+                },
+                hydration: {
+                    ...(def.hydration || {}),
+                    ...(current.hydration || {}),
+                    ...(remoteData.hydration || {})
+                },
+                shiftDictionary: {
+                    ...(def.shiftDictionary || {}),
+                    ...(remoteData.shiftDictionary || {})
+                },
+                annualProcedureCounts: {
+                    ...(current.annualProcedureCounts || {}),
+                    ...(remoteData.annualProcedureCounts || {})
+                }
             };
+
+            if (Array.isArray(remoteData.parsedSchedule)) merged.parsedSchedule = remoteData.parsedSchedule;
+            if (Array.isArray(remoteData.beds)) merged.beds = remoteData.beds;
+            if (Array.isArray(remoteData.tasks)) merged.tasks = remoteData.tasks;
+            if (Array.isArray(remoteData.familyEvents)) merged.familyEvents = remoteData.familyEvents;
+            if (Array.isArray(remoteData.procedureCatalog)) merged.procedureCatalog = remoteData.procedureCatalog;
+            if (Array.isArray(remoteData.shiftProcedures)) merged.shiftProcedures = remoteData.shiftProcedures;
+            if (Array.isArray(remoteData.archivedBedLogs)) merged.archivedBedLogs = remoteData.archivedBedLogs;
+            if (Array.isArray(remoteData.monthlyArchive) && remoteData.monthlyArchive.length === 12) {
+                merged.monthlyArchive = remoteData.monthlyArchive;
+            }
+
             window.appState = merged;
             try {
                 window.name = 'SSO_AUTOSAVE:' + JSON.stringify(merged);
             } catch (e) {}
+
             if (typeof window.refreshAllUIFromState === 'function') {
                 window.refreshAllUIFromState();
             }
         }
 
-        function encodeShareHashFromState() {
-            try {
-                const compact = JSON.parse(buildCompactSyncPayload());
-                const slim = {
-                    s: compact.staffName,
-                    p: compact.periodLabel,
-                    ps: compact.parsedSchedule,
-                    dt: compact.dutyTimes,
-                    sh: compact.shiftHours,
-                    as: compact.activeShift,
-                    b: compact.beds,
-                    fe: compact.familyEvents,
-                    t: compact.tasks,
-                    sp: compact.shiftProcedures,
-                    ap: compact.annualProcedureCounts,
-                    ma: compact.monthlyArchive,
-                    ts: Date.now()
-                };
-                const jsonStr = JSON.stringify(slim);
-                const bytes = new TextEncoder().encode(jsonStr);
-                let bin = '';
-                for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-                return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-            } catch (e) {
-                return '';
-            }
-        }
+        async function pushRelayPacket(roomCode, packetObj) {
+            const cleanCode = String(roomCode || '').trim().toUpperCase();
+            if (!cleanCode) return false;
+            let sentOk = false;
 
-        function decodeStateFromHashToken(token) {
             try {
-                if (!token || token.length < 10) return null;
-                const b64 = token.replace(/-/g, '+').replace(/_/g, '/');
-                const padLen = (4 - (b64.length % 4)) % 4;
-                const padded = b64 + '='.repeat(padLen);
-                const bin = atob(padded);
-                const bytes = new Uint8Array(bin.length);
-                for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-                const slim = JSON.parse(new TextDecoder().decode(bytes));
-                return {
-                    staffName: slim.s || 'Rayan Khan',
-                    periodLabel: slim.p || '31 يوماً',
-                    parsedSchedule: Array.isArray(slim.ps) ? slim.ps : [],
-                    dutyTimes: slim.dt || {},
-                    shiftHours: slim.sh || {},
-                    activeShift: slim.as || {},
-                    beds: Array.isArray(slim.b) ? slim.b : [],
-                    familyEvents: Array.isArray(slim.fe) ? slim.fe : [],
-                    tasks: Array.isArray(slim.t) ? slim.t : [],
-                    shiftProcedures: Array.isArray(slim.sp) ? slim.sp : [],
-                    annualProcedureCounts: slim.ap || {},
-                    monthlyArchive: Array.isArray(slim.ma) ? slim.ma : [],
-                    _ts: slim.ts || Date.now()
-                };
-            } catch (e) {
-                return null;
-            }
-        }
+                const topic = encodeURIComponent(`RayShiftSync_${cleanCode}`);
+                const res = await fetch(`${NTFY_BASE_URL}${topic}`, {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        room: cleanCode,
+                        updatedAt: packetObj.updatedAt,
+                        senderSessionId: packetObj.senderSessionId,
+                        payloadJson: packetObj.payloadJson
+                    })
+                });
+                if (res.ok) sentOk = true;
+            } catch (e) {}
 
-        function applyHashSyncIfPresent() {
             try {
-                const hash = window.location.hash || '';
-                const match = hash.match(/syncdata=([A-Za-z0-9\-_]+)/);
-                if (match && match[1]) {
-                    const decoded = decodeStateFromHashToken(match[1]);
-                    if (decoded) {
-                        isApplyingRemoteUpdate = true;
-                        lastAppliedTimestamp = decoded._ts || Date.now();
-                        mergeRemoteStateSafely(decoded);
-                        isApplyingRemoteUpdate = false;
-                        if (typeof window.showToast === 'function') {
-                            window.showToast('تم تحميل الجدول والبيانات المرسلة عبر الرابط بنجاح ✓', 'success');
-                        }
+                if (!activeSyncBlobUrl) {
+                    const createRes = await fetch(JSONBLOB_API_URL, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            room: cleanCode,
+                            updatedAt: packetObj.updatedAt,
+                            senderSessionId: packetObj.senderSessionId,
+                            payloadJson: packetObj.payloadJson
+                        })
+                    });
+                    const loc = createRes.headers.get('Location') || createRes.headers.get('X-JsonBlob-Id');
+                    if (loc) {
+                        activeSyncBlobUrl = loc.startsWith('http') ? loc : `${JSONBLOB_API_URL}/${loc}`;
+                        sentOk = true;
                     }
+                } else {
+                    const updRes = await fetch(activeSyncBlobUrl, {
+                        method: 'PUT',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            room: cleanCode,
+                            updatedAt: packetObj.updatedAt,
+                            senderSessionId: packetObj.senderSessionId,
+                            payloadJson: packetObj.payloadJson
+                        })
+                    });
+                    if (updRes.ok) sentOk = true;
                 }
             } catch (e) {}
-        }
 
-        async function pushRelayPacket(roomCode, packetObj) {
-            try {
-                const key = encodeURIComponent(`room_${roomCode}`);
-                await fetch(`${RELAY_ENDPOINT}${key}`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(packetObj)
-                });
-            } catch (e) {}
+            return sentOk;
         }
 
         async function pullRelayPacket(roomCode) {
-            try {
-                const key = encodeURIComponent(`room_${roomCode}`);
-                const res = await fetch(`${RELAY_ENDPOINT}${key}`, { cache: 'no-store' });
-                if (!res.ok) return null;
-                const data = await res.json();
-                return data && data.payloadJson ? data : null;
-            } catch (e) {
-                return null;
+            const cleanCode = String(roomCode || '').trim().toUpperCase();
+            if (!cleanCode) return null;
+
+            if (activeSyncBlobUrl) {
+                try {
+                    const blobRes = await fetch(activeSyncBlobUrl, {
+                        method: 'GET',
+                        headers: { 'Accept': 'application/json' },
+                        cache: 'no-store'
+                    });
+                    if (blobRes.ok) {
+                        const bData = await blobRes.json();
+                        if (bData && bData.payloadJson) return bData;
+                    }
+                } catch (e) {}
             }
+
+            try {
+                const topic = encodeURIComponent(`RayShiftSync_${cleanCode}`);
+                const res = await fetch(`${NTFY_BASE_URL}${topic}/json?poll=1&since=24h`, { cache: 'no-store' });
+                if (res.ok) {
+                    const text = await res.text();
+                    const lines = text.trim().split(/\r?\n/).filter(Boolean);
+                    for (let i = lines.length - 1; i >= 0; i--) {
+                        try {
+                            const outer = JSON.parse(lines[i]);
+                            if (outer && outer.event === 'message' && outer.message) {
+                                const inner = JSON.parse(outer.message);
+                                if (inner && inner.payloadJson) return inner;
+                            }
+                        } catch (innerErr) {}
+                    }
+                }
+            } catch (e) {}
+
+            return null;
         }
 
         function startRelayPolling(roomCode) {
@@ -927,53 +983,271 @@
                         isApplyingRemoteUpdate = false;
                     }
                 }
-            }, 6000);
+            }, 4000);
         }
 
-        async function initCloudSync() {
-            applyHashSyncIfPresent();
-            const roomCode = getOrCreateSyncRoomCode();
-            startRelayPolling(roomCode);
-
+        function encodeShareHashFromState() {
             try {
-                if (typeof __firebase_config === 'undefined') {
-                    updateCloudSyncIndicator('connected', `مزامنة نشطة • ${roomCode}`);
-                    return;
+                const compact = buildCompactSyncPayload();
+                const jsonStr = JSON.stringify(compact);
+                const bytes = new TextEncoder().encode(jsonStr);
+                let binary = '';
+                for (let i = 0; i < bytes.length; i++) {
+                    binary += String.fromCharCode(bytes[i]);
                 }
-                const firebaseConfig = JSON.parse(__firebase_config);
-                const app = initializeApp(firebaseConfig);
-                const auth = getAuth(app);
-                cloudDb = getFirestore(app);
-
-                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
-                    cloudUser = cred.user;
-                } else {
-                    const cred = await signInAnonymously(auth);
-                    cloudUser = cred.user;
-                }
-
-                if (cloudUser) {
-                    subscribeToCloudRoom(roomCode, false);
-                }
-            } catch (err) {
-                updateCloudSyncIndicator('connected', `مزامنة نشطة • ${roomCode}`);
+                return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+            } catch (e) {
+                return '';
             }
         }
 
-        async function subscribeToCloudRoom(roomCode, pullExistingFirst = false) {
-            const cleanCode = String(roomCode).trim().toUpperCase();
-            window._activeSyncCode = cleanCode;
-            startRelayPolling(cleanCode);
-            updateCloudSyncIndicator('syncing');
+        function decodeShareHashToState(rawInput) {
+            if (!rawInput) return null;
+            let cleaned = String(rawInput).trim();
+            if (!cleaned) return null;
 
-            if (pullExistingFirst) {
-                const relayPkt = await pullRelayPacket(cleanCode);
-                if (relayPkt && relayPkt.payloadJson && (relayPkt.updatedAt || 0) > lastAppliedTimestamp) {
+            const hashIdx = cleaned.indexOf('#syncdata=');
+            if (hashIdx !== -1) {
+                cleaned = cleaned.slice(hashIdx + '#syncdata='.length).trim();
+            } else if (cleaned.startsWith('SSO_PKT:')) {
+                cleaned = cleaned.slice('SSO_PKT:'.length).trim();
+            }
+
+            if (cleaned.startsWith('{') && cleaned.endsWith('}')) {
+                const obj = JSON.parse(cleaned);
+                if (obj && typeof obj === 'object') return obj;
+            }
+
+            let b64 = cleaned.replace(/-/g, '+').replace(/_/g, '/').replace(/\s+/g, '');
+            const padLen = b64.length % 4;
+            if (padLen) b64 += '='.repeat(4 - padLen);
+
+            const binary = atob(b64);
+            const bytes = new Uint8Array(binary.length);
+            for (let i = 0; i < binary.length; i++) {
+                bytes[i] = binary.charCodeAt(i);
+            }
+            const jsonStr = new TextDecoder().decode(bytes);
+            const parsed = JSON.parse(jsonStr);
+            if (!parsed || typeof parsed !== 'object') return null;
+            return parsed;
+        }
+
+        window.copyInstantDataPacket = function() {
+            const encoded = encodeShareHashFromState();
+            if (!encoded) {
+                window.showToast('تعذّر تجهيز حزمة البيانات', 'warning');
+                return;
+            }
+            const packetStr = `SSO_PKT:${encoded}`;
+            window.copyToClipboard(packetStr);
+            const inputEl = document.getElementById('instant-packet-input');
+            if (inputEl) inputEl.value = packetStr;
+            window.showToast('تم نسخ حزمة البيانات الكاملة — الصقها في الجهاز الثاني واضغط "تطبيق الحزمة"', 'success');
+        };
+
+        window.applyInstantDataPacket = function() {
+            const inputEl = document.getElementById('instant-packet-input');
+            const rawVal = inputEl ? inputEl.value : '';
+            if (!rawVal || !rawVal.trim()) {
+                window.showToast('الصق حزمة البيانات أولاً قبل الضغط على تطبيق الحزمة', 'warning');
+                return;
+            }
+            try {
+                const decoded = decodeShareHashToState(rawVal);
+                if (!decoded) {
+                    window.showToast('حزمة البيانات غير صالحة — تأكد من نسخها كاملة من الجهاز الأول', 'warning');
+                    return;
+                }
+                isApplyingRemoteUpdate = true;
+                lastAppliedTimestamp = Date.now();
+                mergeRemoteStateSafely(decoded);
+                if (typeof window.refreshAllUIFromState === 'function') {
+                    window.refreshAllUIFromState();
+                }
+                window.closeModal();
+                window.showToast('تم تطبيق حزمة البيانات وتحديث الجدول وكافة الأقسام بنجاح ✓', 'success');
+            } catch (err) {
+                window.showToast('حزمة البيانات غير صالحة — تأكد من نسخ النص كاملاً دون اقتطاع', 'warning');
+            } finally {
+                isApplyingRemoteUpdate = false;
+            }
+        };
+
+        async function initCloudSync() {
+            const roomCode = getOrCreateSyncRoomCode();
+            window._sessionDeviceId = 'dev_' + Math.random().toString(36).slice(2, 9);
+
+            const hash = window.location.hash || '';
+            if (hash.includes('syncdata=')) {
+                const decodedFromUrl = decodeShareHashToState(hash);
+                if (decodedFromUrl) {
+                    lastAppliedTimestamp = Date.now();
+                    mergeRemoteStateSafely(decodedFromUrl);
+                }
+            }
+
+            try {
+                if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                    const firebaseConfig = JSON.parse(__firebase_config);
+                    const fbApp = initializeApp(firebaseConfig);
+                    const auth = getAuth(fbApp);
+                    cloudDb = getFirestore(fbApp);
+
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                    cloudUser = auth.currentUser;
+                }
+            } catch (err) {
+                cloudDb = null;
+            }
+
+            await subscribeToCloudRoom(roomCode, false);
+        }
+
+        async function subscribeToCloudRoom(roomCode, forcePullNow = false) {
+            const cleanCode = String(roomCode).trim().toUpperCase();
+            setSyncRoomCode(cleanCode);
+            if (cloudUnsubscribe) {
+                cloudUnsubscribe();
+                cloudUnsubscribe = null;
+            }
+
+            updateCloudSyncIndicator('connected', `متزامن • ${cleanCode}`);
+            startRelayPolling(cleanCode);
+
+            if (cloudDb && cloudUser) {
+                const docRef = doc(cloudDb, 'artifacts', appId, 'public', 'data', 'shared_shift_spaces', cleanCode);
+                if (forcePullNow) {
+                    try {
+                        const snap = await getDoc(docRef);
+                        if (snap.exists()) {
+                            const data = snap.data();
+                            if (data && data.payloadJson) {
+                                isApplyingRemoteUpdate = true;
+                                lastAppliedTimestamp = data.updatedAt || Date.now();
+                                mergeRemoteStateSafely(JSON.parse(data.payloadJson));
+                                isApplyingRemoteUpdate = false;
+                            }
+                        }
+                    } catch (e) {}
+                }
+
+                cloudUnsubscribe = onSnapshot(docRef, (snap) => {
+                    if (!snap.exists()) return;
+                    const data = snap.data();
+                    if (!data || data.senderSessionId === window._sessionDeviceId) return;
+                    if ((data.updatedAt || 0) <= lastAppliedTimestamp) return;
                     try {
                         isApplyingRemoteUpdate = true;
-                        lastAppliedTimestamp = relayPkt.updatedAt || Date.now();
-                        mergeRemoteStateSafely(JSON.parse(relayPkt.payloadJson));
+                        lastAppliedTimestamp = data.updatedAt || Date.now();
+                        mergeRemoteStateSafely(JSON.parse(data.payloadJson));
+                        updateCloudSyncIndicator('connected', `متزامن • ${cleanCode}`);
+                        if (typeof window.showToast === 'function') {
+                            window.showToast('تمت مزامنة التحديثات لحظياً من الجهاز الآخر ✓', 'success');
+                        }
+                    } catch (e) {}
+                    finally {
+                        isApplyingRemoteUpdate = false;
+                    }
+                }, () => {});
+            }
+
+            if (forcePullNow) {
+                const pkt = await pullRelayPacket(cleanCode);
+                if (pkt && pkt.payloadJson) {
+                    try {
+                        isApplyingRemoteUpdate = true;
+                        lastAppliedTimestamp = pkt.updatedAt || Date.now();
+                        mergeRemoteStateSafely(JSON.parse(pkt.payloadJson));
+                        updateCloudSyncIndicator('connected', `متزامن • ${cleanCode}`);
+                    } catch (e) {}
+                    finally {
+                        isApplyingRemoteUpdate = false;
+                    }
+                }
+            }
+        }
+
+        window.pushStateToCloud = async function(immediate = false) {
+            if (isApplyingRemoteUpdate) return true;
+            const cleanCode = getOrCreateSyncRoomCode();
+            const nowTs = Date.now();
+
+            const executePush = async () => {
+                lastAppliedTimestamp = nowTs;
+                const compactObj = buildCompactSyncPayload();
+                const packet = {
+                    room: cleanCode,
+                    senderSessionId: window._sessionDeviceId || 'local',
+                    updatedAt: nowTs,
+                    payloadJson: JSON.stringify(compactObj)
+                };
+
+                updateCloudSyncIndicator('syncing');
+                const pushedRelay = await pushRelayPacket(cleanCode, packet);
+
+                let pushedFirestore = false;
+                if (cloudDb && cloudUser) {
+                    try {
+                        const docRef = doc(cloudDb, 'artifacts', appId, 'public', 'data', 'shared_shift_spaces', cleanCode);
+                        await setDoc(docRef, packet, { merge: true });
+                        pushedFirestore = true;
+                    } catch (e) {}
+                }
+                updateCloudSyncIndicator('connected', `متزامن • ${cleanCode}`);
+                return pushedRelay || pushedFirestore;
+            };
+
+            if (immediate) {
+                clearTimeout(syncPushTimeout);
+                return await executePush();
+            } else {
+                clearTimeout(syncPushTimeout);
+                syncPushTimeout = setTimeout(() => { executePush(); }, 120);
+                return true;
+            }
+        };
+
+        window.manualUploadSyncNow = async function() {
+            const ok = await pushStateToCloud(true);
+            if (ok) {
+                window.showToast('تم رفع الجدول وكافة البيانات للسحابة بنجاح ✓', 'success');
+            } else {
+                window.showToast('تعذّر الاتصال بالخادم السحابي — استخدم "نسخ حزمة البيانات" ولصقها في الجهاز الثاني', 'warning');
+            }
+        };
+
+        window.forcePullFromCloudNow = async function() {
+            const code = getOrCreateSyncRoomCode();
+            updateCloudSyncIndicator('syncing', 'جاري الجلب...');
+            let pulledAny = false;
+
+            if (cloudDb && cloudUser) {
+                try {
+                    const docRef = doc(cloudDb, 'artifacts', appId, 'public', 'data', 'shared_shift_spaces', code);
+                    const snap = await getDoc(docRef);
+                    if (snap.exists() && snap.data().payloadJson) {
+                        isApplyingRemoteUpdate = true;
+                        lastAppliedTimestamp = snap.data().updatedAt || Date.now();
+                        mergeRemoteStateSafely(JSON.parse(snap.data().payloadJson));
+                        isApplyingRemoteUpdate = false;
+                        pulledAny = true;
+                    }
+                } catch (e) {}
+            }
+
+            if (!pulledAny) {
+                const pkt = await pullRelayPacket(code);
+                if (pkt && pkt.payloadJson) {
+                    try {
+                        isApplyingRemoteUpdate = true;
+                        lastAppliedTimestamp = pkt.updatedAt || Date.now();
+                        mergeRemoteStateSafely(JSON.parse(pkt.payloadJson));
+                        pulledAny = true;
                     } catch (e) {}
                     finally {
                         isApplyingRemoteUpdate = false;
@@ -981,161 +1255,14 @@
                 }
             }
 
-            if (!cloudDb || !cloudUser) {
-                updateCloudSyncIndicator('connected', `مزامنة نشطة • ${cleanCode}`);
-                return;
-            }
-            if (cloudUnsubscribe) cloudUnsubscribe();
-
-            const docRef = doc(cloudDb, 'artifacts', appId, 'public', 'data', 'shared_shift_spaces', cleanCode);
-
-            if (pullExistingFirst) {
-                try {
-                    const initialSnap = await getDoc(docRef);
-                    if (initialSnap.exists() && initialSnap.data().payloadJson && (initialSnap.data().updatedAt || 0) > lastAppliedTimestamp) {
-                        isApplyingRemoteUpdate = true;
-                        lastAppliedTimestamp = initialSnap.data().updatedAt || Date.now();
-                        mergeRemoteStateSafely(JSON.parse(initialSnap.data().payloadJson));
-                        isApplyingRemoteUpdate = false;
-                    }
-                } catch (e) {
-                    isApplyingRemoteUpdate = false;
-                }
-            }
-
-            cloudUnsubscribe = onSnapshot(docRef, (snap) => {
-                updateCloudSyncIndicator('connected', `متزامن • ${cleanCode}`);
-                if (snap.exists()) {
-                    const data = snap.data();
-                    const remoteTs = data.updatedAt || 0;
-                    if (data && data.payloadJson && data.senderSessionId !== window._sessionDeviceId && remoteTs > lastAppliedTimestamp) {
-                        try {
-                            isApplyingRemoteUpdate = true;
-                            lastAppliedTimestamp = remoteTs;
-                            mergeRemoteStateSafely(JSON.parse(data.payloadJson));
-                            if (typeof window.showToast === 'function') {
-                                window.showToast('تم استلام وتحديث الجدول والبيانات من الجهاز الآخر ✓', 'success');
-                            }
-                        } catch (e) {
-                        } finally {
-                            isApplyingRemoteUpdate = false;
-                        }
-                    }
-                } else if (!pullExistingFirst) {
-                    pushStateToCloud(true);
-                }
-            }, (err) => {
-                updateCloudSyncIndicator('connected', `مزامنة نشطة • ${cleanCode}`);
-            });
-        }
-
-        function pushStateToCloud(immediate = false) {
-            if (isApplyingRemoteUpdate) return;
-            const cleanCode = getOrCreateSyncRoomCode();
-
-            const executePush = async () => {
-                const nowTs = Date.now();
-                lastAppliedTimestamp = nowTs;
-                const compactPayload = buildCompactSyncPayload();
-                const packet = {
-                    payloadJson: compactPayload,
-                    updatedAt: nowTs,
-                    senderSessionId: window._sessionDeviceId
-                };
-
-                updateCloudSyncIndicator('syncing');
-                await pushRelayPacket(cleanCode, packet);
-
-                if (cloudDb && cloudUser) {
-                    try {
-                        const docRef = doc(cloudDb, 'artifacts', appId, 'public', 'data', 'shared_shift_spaces', cleanCode);
-                        await setDoc(docRef, packet, { merge: true });
-                    } catch (e) {}
-                }
-                updateCloudSyncIndicator('connected', `متزامن • ${cleanCode}`);
-            };
-
-            if (immediate) {
-                clearTimeout(syncPushTimeout);
-                executePush();
+            updateCloudSyncIndicator('connected', `متزامن • ${code}`);
+            if (pulledAny) {
+                window.closeModal();
+                window.showToast('تم جلب وتحديث الجدول وكافة البيانات على هذا الجهاز ✓', 'success');
             } else {
-                clearTimeout(syncPushTimeout);
-                syncPushTimeout = setTimeout(executePush, 120);
-            }
-        }
-
-        window.forcePullFromCloudNow = async function() {
-            const cleanCode = getOrCreateSyncRoomCode();
-            updateCloudSyncIndicator('syncing');
-
-            let appliedAny = false;
-            const relayPkt = await pullRelayPacket(cleanCode);
-            if (relayPkt && relayPkt.payloadJson) {
-                try {
-                    isApplyingRemoteUpdate = true;
-                    lastAppliedTimestamp = relayPkt.updatedAt || Date.now();
-                    mergeRemoteStateSafely(JSON.parse(relayPkt.payloadJson));
-                    appliedAny = true;
-                } catch (e) {}
-                finally {
-                    isApplyingRemoteUpdate = false;
-                }
-            }
-
-            if (!appliedAny && cloudDb && cloudUser) {
-                const docRef = doc(cloudDb, 'artifacts', appId, 'public', 'data', 'shared_shift_spaces', cleanCode);
-                try {
-                    const snap = await getDoc(docRef);
-                    if (snap.exists() && snap.data().payloadJson) {
-                        isApplyingRemoteUpdate = true;
-                        lastAppliedTimestamp = snap.data().updatedAt || Date.now();
-                        mergeRemoteStateSafely(JSON.parse(snap.data().payloadJson));
-                        isApplyingRemoteUpdate = false;
-                        appliedAny = true;
-                    }
-                } catch (err) {
-                    isApplyingRemoteUpdate = false;
-                }
-            }
-
-            updateCloudSyncIndicator('connected', `متزامن • ${cleanCode}`);
-            if (appliedAny) {
-                window.showToast('تم جلب الجدول وكافة البيانات للجهاز الثاني بنجاح ✓', 'success');
-            } else {
-                window.showToast('اضغط "1. رفع من هذا الجهاز" في الجهاز الأول أولاً، أو الصق كود الحزمة الفورية أدناه', 'warning');
+                window.showToast('لم يتم العثور على حزمة سحابية حديثة — اضغط "1. رفع من هذا الجهاز" أولاً أو استخدم حزمة البيانات', 'warning');
             }
         };
-
-        window.copyInstantDataPacket = function() {
-            const token = encodeShareHashFromState();
-            if (!token) return;
-            window.copyToClipboard(token);
-            window.showToast('تم نسخ حزمة البيانات الفورية — الصقها في الجهاز الثاني واضغط "تطبيق الحزمة"', 'success');
-        };
-
-        window.applyInstantDataPacket = function() {
-            const el = document.getElementById('instant-packet-input');
-            if (!el || !el.value.trim()) return;
-            const rawVal = el.value.trim();
-            const tokenMatch = rawVal.match(/syncdata=([A-Za-z0-9\-_]+)/);
-            const token = tokenMatch ? tokenMatch[1] : rawVal;
-            const decoded = decodeStateFromHashToken(token);
-            if (!decoded) {
-                window.showToast('تأكد من لصق حزمة البيانات أو الرابط المنسوخ بشكل صحيح', 'warning');
-                return;
-            }
-            isApplyingRemoteUpdate = true;
-            lastAppliedTimestamp = Date.now();
-            mergeRemoteStateSafely(decoded);
-            isApplyingRemoteUpdate = false;
-            window.closeModal();
-            window.showToast('تم تطبيق الجدول وكافة البيانات على الجهاز الثاني فوراً ✓', 'success');
-        };
-
-        window._sessionDeviceId = 'DEV-' + Math.random().toString(36).substring(2, 10);
-        window.pushStateToCloud = pushStateToCloud;
-        window.subscribeToCloudRoom = subscribeToCloudRoom;
-        window.getOrCreateSyncRoomCode = getOrCreateSyncRoomCode;
 
         window.openCloudSyncModal = function() {
             const currentCode = getOrCreateSyncRoomCode();
@@ -1155,7 +1282,7 @@
                                 <button onclick="window.copyToClipboard('${currentCode}'); window.showToast('تم نسخ رمز الربط', 'success')" class="px-2.5 py-1.5 rounded-lg bg-teal-600 text-white text-xs font-bold shadow-sm">
                                     نسخ الرمز
                                 </button>
-                                <button onclick="window.pushStateToCloud(true); window.showToast('تم رفع الجدول والبيانات الآن', 'success')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold shadow-sm">
+                                <button onclick="window.manualUploadSyncNow()" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold shadow-sm">
                                     1. رفع من هذا الجهاز
                                 </button>
                                 <button onclick="window.forcePullFromCloudNow()" class="px-2.5 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-bold shadow-sm">
@@ -1236,7 +1363,7 @@
 
             if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.protocol === 'http:')) {
                 const swCode = `
-                    const CACHE_NAME = 'smart-shift-orchestrator-v12';
+                    const CACHE_NAME = 'smart-shift-orchestrator-v13';
                     self.addEventListener('install', (e) => {
                         self.skipWaiting();
                     });
@@ -1282,7 +1409,7 @@
             deferredInstallPrompt = null;
         }
 
-        // --- 2. GREGORIAN DATE FORMATTER HELPER ---
+        // --- 2. GREGORIAN DATE & LIVE CLOCK HELPERS ---
         const GREGORIAN_MONTHS_AR = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
         const GREGORIAN_MONTH_KEYS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -1334,7 +1461,7 @@
             };
         }
 
-        // --- 3. WELCOME SPLASH SCREEN (10 SECONDS + OFF DAY + NEXT SHIFT BOX) ---
+        // --- 3. WELCOME SPLASH SCREEN ---
         let splashInterval = null;
         const SPLASH_DURATION_MS = 10000;
         let splashRemainingMs = SPLASH_DURATION_MS;
@@ -1644,7 +1771,7 @@
             renderArchiveTab();
         };
 
-        // --- 5. SHIFT SMART ALERTS ENGINE (PRE-SHIFT / 1H BEFORE END / POST-SHIFT) ---
+        // --- 5. SHIFT SMART ALERTS ENGINE ---
         function playGentleAlertChime() {
             if (!appState.alertSettings || !appState.alertSettings.sound) return;
             try {
@@ -2430,7 +2557,7 @@
             showToast('تم نسخ ملخص الأسرة إلى الحافظة', 'success');
         }
 
-        // --- 10. TAB 2: INTERACTIVE BEDS (10 FIXED + RENAME + ADD/DELETE) ---
+        // --- 10. TAB 2: INTERACTIVE BEDS ---
         function renderBedsGrid() {
             const grid = document.getElementById('beds-grid');
             const blurClass = appState.privacyBlur ? 'privacy-blur' : '';
@@ -2843,7 +2970,7 @@
             renderProceduresTab();
         }
 
-        // --- 12. TAB 4: SMART SCHEDULE PARSER + TODAY INDICATOR + ARCHIVE SYNC ---
+        // --- 12. TAB 4: SMART SCHEDULE PARSER ---
         function normalizeShiftCode(rawCell) {
             const clean = String(rawCell || '').trim().toUpperCase();
             if (!clean) return 'OFF';
@@ -3122,7 +3249,6 @@
 
             const foundDutyTimes = extractDutyTimesFromMatrix(matrix);
 
-            let bestDateRowIdx = -1;
             let bestDateCols = [];
             for (let r = 0; r < matrix.length; r++) {
                 const row = matrix[r] || [];
@@ -3135,7 +3261,6 @@
                 }
                 if (colsWithDays.length > bestDateCols.length && colsWithDays.length >= 14) {
                     bestDateCols = colsWithDays;
-                    bestDateRowIdx = r;
                 }
             }
 
@@ -3206,7 +3331,7 @@
                     const detected = detectRealTimeActiveShiftFromSchedule();
                     appState.activeShift.code = detected.code;
                     syncParsedScheduleToArchiveAuto(true);
-                    saveState();
+                    saveState(true);
                     document.getElementById('parser-diagnostics-box').classList.add('hidden');
                     syncLiveClockAndDateState();
                     updateHUD();

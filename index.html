@@ -153,83 +153,83 @@
 
     <!-- ==================== الشريط العلوي + عدّاد الشفت الحي (LIVE SHIFT HUD) ==================== -->
     <header class="sticky top-0 z-40 bg-white/95 dark:bg-night-900/95 backdrop-blur-md border-b border-slate-200 dark:border-night-800 shadow-sm no-print">
-        <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5">
-            <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2.5">
-                    <button onclick="reopenWelcomeSplash()" title="شاشة الترحيب وبصمة الشفت" class="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-500 to-emerald-600 flex items-center justify-center text-white font-extrabold shadow-md hover:scale-105 transition">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <div class="max-w-7xl mx-auto px-2.5 sm:px-6 py-1.5 sm:py-2.5">
+            <div class="flex items-center justify-between gap-1.5 sm:gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                    <button onclick="reopenWelcomeSplash()" title="شاشة الترحيب وبصمة الشفت" class="w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-gradient-to-br from-teal-500 to-emerald-600 flex items-center justify-center text-white font-extrabold shadow-md hover:scale-105 transition">
+                        <svg class="w-4 h-4 sm:w-6 sm:h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
                         </svg>
                     </button>
-                    <div>
-                        <div class="flex items-center gap-2">
-                            <h1 class="text-base sm:text-lg font-extrabold tracking-tight">منسّق الورديات الذكي</h1>
-                            <span id="adaptive-theme-badge" class="text-[11px] px-2 py-0.5 rounded-full font-semibold bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-1.5">
+                            <h1 class="text-xs sm:text-lg font-extrabold tracking-tight truncate">منسّق الورديات الذكي</h1>
+                            <span id="adaptive-theme-badge" class="hidden sm:inline-block text-[11px] px-2 py-0.5 rounded-full font-semibold bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 shrink-0">
                                 وضع ليلي تلقائي
                             </span>
                         </div>
-                        <p class="text-xs text-slate-500 dark:text-slate-400">
-                            المناوب: <span class="font-bold text-teal-600 dark:text-teal-400" id="header-staff-name">Rayan Khan</span> • <span id="header-today-date"></span>
+                        <p class="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 truncate">
+                            <span class="font-bold text-teal-600 dark:text-teal-400" id="header-staff-name">Rayan Khan</span> • <span id="header-today-date"></span>
                         </p>
                     </div>
                 </div>
 
-                <div class="flex items-center gap-1.5 sm:gap-2">
+                <div class="flex items-center gap-1 sm:gap-2 shrink-0">
                     <!-- مؤشر الحفظ السحابي التلقائي والمشترك بين الأجهزة -->
-                    <button id="cloud-sync-btn" onclick="openCloudSyncModal()" title="حالة المزامنة السحابية التلقائية بين جميع الأجهزة" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-xs font-bold transition">
-                        <span id="cloud-sync-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
-                        <span id="cloud-sync-label">جاري الربط السحابي...</span>
+                    <button id="cloud-sync-btn" onclick="openCloudSyncModal()" title="حالة المزامنة السحابية التلقائية بين جميع الأجهزة" class="flex items-center gap-1 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg sm:rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-[10px] sm:text-xs font-bold transition">
+                        <span id="cloud-sync-dot" class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-amber-400 shrink-0"></span>
+                        <span id="cloud-sync-label" class="max-w-[78px] sm:max-w-none truncate">متزامن ☁️</span>
                     </button>
 
-                    <button id="pwa-install-btn" onclick="triggerPWAInstall()" class="hidden items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow transition">
-                        <span>تثبيت PWA</span>
+                    <button id="pwa-install-btn" onclick="triggerPWAInstall()" class="hidden items-center gap-1 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg sm:rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] sm:text-xs font-bold shadow transition">
+                        <span>تثبيت</span>
                     </button>
 
-                    <button onclick="openWrapUpModal()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow transition">
+                    <button onclick="openWrapUpModal()" class="px-2 py-1 sm:px-3 sm:py-1.5 rounded-lg sm:rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-[10px] sm:text-xs font-bold shadow transition whitespace-nowrap">
                         إغلاق الشفت
                     </button>
 
-                    <button onclick="toggleThemeManual()" title="تبديل السمة يدوياً" class="p-2 rounded-xl bg-slate-100 dark:bg-night-800 hover:bg-slate-200 dark:hover:bg-night-700 text-slate-700 dark:text-slate-200 transition">
+                    <button onclick="toggleThemeManual()" title="تبديل السمة يدوياً" class="p-1.5 sm:p-2 rounded-lg sm:rounded-xl bg-slate-100 dark:bg-night-800 hover:bg-slate-200 dark:hover:bg-night-700 text-slate-700 dark:text-slate-200 text-xs sm:text-sm transition">
                         <span id="theme-icon">☀️</span>
                     </button>
                 </div>
             </div>
 
-            <!-- شريط العدّاد الحي والوقت المتبقي للشفت -->
-            <div class="mt-2.5 pt-2 border-t border-slate-100 dark:border-night-800 grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+            <!-- شريط العدّاد الحي والوقت المتبقي للشفت (مضغوط على الجوال) -->
+            <div class="mt-1.5 sm:mt-2.5 pt-1.5 sm:pt-2 border-t border-slate-100 dark:border-night-800 grid grid-cols-1 md:grid-cols-12 gap-1.5 sm:gap-2 items-center">
                 <div class="md:col-span-8">
-                    <div class="flex items-center justify-between text-xs mb-1 gap-2 flex-wrap">
-                        <span class="font-bold flex items-center gap-1.5">
-                            <span id="hud-live-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-500 pulse-dot"></span>
-                            <span id="hud-shift-title">وردية ليلية (N) • 23:00 - 07:00</span>
-                            <select id="hud-active-shift-selector" onchange="changeActiveShiftCode(this.value, true)" class="text-[11px] bg-white dark:bg-night-900 border border-slate-300 dark:border-night-700 rounded-lg px-1.5 py-0.5 font-bold text-teal-600 dark:text-teal-400">
-                                <option value="AUTO">تلقائي (حسب الجدول والوقت)</option>
+                    <div class="flex items-center justify-between text-[11px] sm:text-xs mb-1 gap-1.5">
+                        <span class="font-bold flex items-center gap-1 min-w-0">
+                            <span id="hud-live-dot" class="w-2 h-2 rounded-full bg-emerald-500 pulse-dot shrink-0"></span>
+                            <span id="hud-shift-title" class="truncate">وردية ليلية (N) • 23:00 - 07:00</span>
+                            <select id="hud-active-shift-selector" onchange="changeActiveShiftCode(this.value, true)" class="text-[10px] sm:text-[11px] bg-white dark:bg-night-900 border border-slate-300 dark:border-night-700 rounded-md sm:rounded-lg px-1 py-0.5 font-bold text-teal-600 dark:text-teal-400 shrink-0 max-w-[95px] sm:max-w-none">
+                                <option value="AUTO">تلقائي</option>
                                 <option value="D">D / M (صباحي)</option>
                                 <option value="E">E (مسائي)</option>
                                 <option value="N">N (ليلي)</option>
                             </select>
                         </span>
-                        <span class="font-mono font-bold text-teal-600 dark:text-teal-400" id="hud-time-remaining">متبقي 03س 40د</span>
+                        <span class="font-mono font-bold text-teal-600 dark:text-teal-400 shrink-0 text-[10px] sm:text-xs" id="hud-time-remaining">متبقي 03س 40د</span>
                     </div>
-                    <div class="w-full h-2.5 bg-slate-200 dark:bg-night-800 rounded-full overflow-hidden">
+                    <div class="w-full h-1.5 sm:h-2.5 bg-slate-200 dark:bg-night-800 rounded-full overflow-hidden">
                         <div id="hud-progress-bar" class="h-full bg-gradient-to-l from-teal-500 to-emerald-400 rounded-full transition-all duration-500" style="width: 68%"></div>
                     </div>
                 </div>
 
                 <!-- عدّاد المرضى الحي + معدل PPH -->
-                <div class="md:col-span-4 flex items-center justify-between md:justify-end gap-2 bg-slate-100 dark:bg-night-800/90 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-night-700">
-                    <div class="text-right">
-                        <div class="text-[11px] text-slate-500 dark:text-slate-400">مرضى الشفت</div>
+                <div class="md:col-span-4 flex items-center justify-between md:justify-end gap-2 bg-slate-100 dark:bg-night-800/90 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg sm:rounded-xl border border-slate-200 dark:border-night-700">
+                    <div class="flex items-center gap-2 sm:block text-right">
+                        <div class="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400">مرضى الشفت:</div>
                         <div class="flex items-center gap-1.5">
-                            <span id="hud-patient-count" class="font-mono text-lg font-extrabold text-slate-900 dark:text-white">0</span>
-                            <span id="hud-pph-badge" class="font-mono text-[11px] px-2 py-0.5 rounded-full font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                            <span id="hud-patient-count" class="font-mono text-sm sm:text-lg font-extrabold text-slate-900 dark:text-white">0</span>
+                            <span id="hud-pph-badge" class="font-mono text-[10px] sm:text-[11px] px-1.5 py-0.5 rounded-full font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
                                 PPH 0.00
                             </span>
                         </div>
                     </div>
                     <div class="flex items-center gap-1.5">
-                        <button onclick="adjustPatientCount(-1)" class="w-9 h-9 rounded-xl bg-white dark:bg-night-900 border border-slate-300 dark:border-night-700 font-bold text-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 active:scale-95 transition">-</button>
-                        <button onclick="adjustPatientCount(1)" class="w-9 h-9 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold text-lg shadow active:scale-95 transition">+</button>
+                        <button onclick="adjustPatientCount(-1)" class="w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-white dark:bg-night-900 border border-slate-300 dark:border-night-700 font-bold text-base sm:text-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 active:scale-95 transition">-</button>
+                        <button onclick="adjustPatientCount(1)" class="w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold text-base sm:text-lg shadow active:scale-95 transition">+</button>
                     </div>
                 </div>
             </div>
@@ -237,27 +237,27 @@
 
         <!-- شريط التنقل بين الوحدات -->
         <nav class="max-w-7xl mx-auto px-2 sm:px-6 overflow-x-auto no-scrollbar border-t border-slate-100 dark:border-night-800">
-            <div class="flex items-center gap-1 py-1.5 min-w-max">
-                <button onclick="switchTab('today')" data-tab="today" class="nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 bg-teal-600 text-white">
+            <div class="flex items-center gap-1 py-1 sm:py-1.5 min-w-max">
+                <button onclick="switchTab('today')" data-tab="today" class="nav-btn px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-lg sm:rounded-xl text-[11px] sm:text-sm font-bold transition flex items-center gap-1.5 bg-teal-600 text-white">
                     <span>اليوم والإحاطة</span>
                 </button>
-                <button onclick="switchTab('beds')" data-tab="beds" class="nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-night-800">
+                <button onclick="switchTab('beds')" data-tab="beds" class="nav-btn px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-lg sm:rounded-xl text-[11px] sm:text-sm font-bold transition flex items-center gap-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-night-800">
                     <span>الأسرة (<span id="nav-beds-total">10</span>)</span>
-                    <span id="nav-active-beds-badge" class="px-1.5 py-0.2 rounded-full text-[11px] bg-teal-500/20 text-teal-600 dark:text-teal-300">0</span>
+                    <span id="nav-active-beds-badge" class="px-1.5 py-0.2 rounded-full text-[10px] sm:text-[11px] bg-teal-500/20 text-teal-600 dark:text-teal-300">0</span>
                 </button>
-                <button onclick="switchTab('procedures')" data-tab="procedures" class="nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-night-800">
+                <button onclick="switchTab('procedures')" data-tab="procedures" class="nav-btn px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-lg sm:rounded-xl text-[11px] sm:text-sm font-bold transition flex items-center gap-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-night-800">
                     <span>سجل الإجراءات</span>
                 </button>
-                <button onclick="switchTab('parser')" data-tab="parser" class="nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-night-800">
+                <button onclick="switchTab('parser')" data-tab="parser" class="nav-btn px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-lg sm:rounded-xl text-[11px] sm:text-sm font-bold transition flex items-center gap-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-night-800">
                     <span>جدول المناوبات</span>
                 </button>
-                <button onclick="switchTab('fatigue')" data-tab="fatigue" class="nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-night-800">
-                    <span>الإرهاق والتبديل (What-If)</span>
+                <button onclick="switchTab('fatigue')" data-tab="fatigue" class="nav-btn px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-lg sm:rounded-xl text-[11px] sm:text-sm font-bold transition flex items-center gap-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-night-800">
+                    <span>الإرهاق والتبديل</span>
                 </button>
-                <button onclick="switchTab('archive')" data-tab="archive" class="nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-night-800">
+                <button onclick="switchTab('archive')" data-tab="archive" class="nav-btn px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-lg sm:rounded-xl text-[11px] sm:text-sm font-bold transition flex items-center gap-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-night-800">
                     <span>الأرشيف والسنوية</span>
                 </button>
-                <button onclick="switchTab('architecture')" data-tab="architecture" class="nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-night-800">
+                <button onclick="switchTab('architecture')" data-tab="architecture" class="nav-btn px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-lg sm:rounded-xl text-[11px] sm:text-sm font-bold transition flex items-center gap-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-night-800">
                     <span>هيكل البيانات</span>
                 </button>
             </div>
@@ -1656,9 +1656,9 @@
 
             document.querySelectorAll('.nav-btn').forEach(btn => {
                 if (btn.dataset.tab === tabName) {
-                    btn.className = 'nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 bg-teal-600 text-white shadow-sm';
+                    btn.className = 'nav-btn px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-lg sm:rounded-xl text-[11px] sm:text-sm font-bold transition flex items-center gap-1.5 bg-teal-600 text-white shadow-sm';
                 } else {
-                    btn.className = 'nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-night-800';
+                    btn.className = 'nav-btn px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-lg sm:rounded-xl text-[11px] sm:text-sm font-bold transition flex items-center gap-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-night-800';
                 }
             });
 

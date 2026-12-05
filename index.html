@@ -840,6 +840,9 @@
                             isApplyingRemoteUpdate = true;
                             lastAppliedTimestamp = remoteTs;
                             mergeRemoteStateSafely(JSON.parse(data.payloadJson));
+                            if (typeof window.showToast === 'function') {
+                                window.showToast('تم استلام وتحديث الجدول والبيانات من الجهاز الآخر ✓', 'success');
+                            }
                         } catch (e) {
                         } finally {
                             isApplyingRemoteUpdate = false;
@@ -848,8 +851,24 @@
                 } else if (!pullExistingFirst) {
                     pushStateToCloud(true);
                 }
-            }, () => {
+            }, (err) => {
                 updateCloudSyncIndicator('offline', 'حفظ تلقائي نشط');
+            });
+        }
+
+        function buildCompactSyncPayload() {
+            const st = window.appState || {};
+            const cleanParsed = (st.parsedSchedule || []).map(d => ({
+                day: d.day,
+                monthIndex: d.monthIndex,
+                gregorianLabel: d.gregorianLabel,
+                weekday: d.weekday,
+                raw: d.raw,
+                normalized: d.normalized
+            }));
+            return JSON.stringify({
+                ...st,
+                parsedSchedule: cleanParsed
             });
         }
 
@@ -864,13 +883,13 @@
                     lastAppliedTimestamp = nowTs;
                     updateCloudSyncIndicator('syncing');
                     await setDoc(docRef, {
-                        payloadJson: JSON.stringify(window.appState),
+                        payloadJson: buildCompactSyncPayload(),
                         updatedAt: nowTs,
                         senderSessionId: window._sessionDeviceId
-                    });
-                    updateCloudSyncIndicator('connected', `تمت المزامنة • ${cleanCode}`);
+                    }, { merge: true });
+                    updateCloudSyncIndicator('connected', `متزامن • ${cleanCode}`);
                 } catch (e) {
-                    updateCloudSyncIndicator('offline', 'حفظ تلقائي نشط');
+                    updateCloudSyncIndicator('offline', 'تعذر الرفع السحابي');
                 }
             };
 
@@ -882,6 +901,33 @@
                 syncPushTimeout = setTimeout(executePush, 120);
             }
         }
+
+        window.forcePullFromCloudNow = async function() {
+            if (!cloudDb || !cloudUser) {
+                window.showToast('الاتصال السحابي غير متاح حالياً في هذه الجلسة', 'warning');
+                return;
+            }
+            const cleanCode = getOrCreateSyncRoomCode();
+            const docRef = doc(cloudDb, 'artifacts', appId, 'public', 'data', 'shared_shift_spaces', cleanCode);
+            try {
+                updateCloudSyncIndicator('syncing');
+                const snap = await getDoc(docRef);
+                if (snap.exists() && snap.data().payloadJson) {
+                    isApplyingRemoteUpdate = true;
+                    lastAppliedTimestamp = snap.data().updatedAt || Date.now();
+                    mergeRemoteStateSafely(JSON.parse(snap.data().payloadJson));
+                    isApplyingRemoteUpdate = false;
+                    updateCloudSyncIndicator('connected', `متزامن • ${cleanCode}`);
+                    window.showToast('تم جلب الجدول وكافة البيانات من السحابة بنجاح ✓', 'success');
+                } else {
+                    updateCloudSyncIndicator('connected', `متزامن • ${cleanCode}`);
+                    window.showToast('لا توجد بيانات مرفوعة تحت هذا الرمز بعد — اضغط "رفع ومزامنة الآن" من الجهاز الأول', 'warning');
+                }
+            } catch (err) {
+                isApplyingRemoteUpdate = false;
+                window.showToast('حدث خطأ أثناء جلب البيانات من السحابة', 'warning');
+            }
+        };
 
         window._sessionDeviceId = 'DEV-' + Math.random().toString(36).substring(2, 10);
         window.pushStateToCloud = pushStateToCloud;
@@ -895,18 +941,21 @@
             window.openModal('ربط ومزامنة البيانات بين جهازين', `
                 <div class="space-y-3">
                     <p class="text-slate-600 dark:text-slate-300 leading-relaxed">
-                        لمزامنة كافة بياناتك لحظياً بين الجوال والآيباد أو الكمبيوتر، استخدم نفس <strong>رمز الربط السحابي</strong> في كلا الجهازين:
+                        لمزامنة الجدول المستورد وكافة بياناتك لحظياً بين الجهازين، استخدم نفس <strong>رمز الربط السحابي</strong> في كلا الجهازين:
                     </p>
                     <div class="p-3.5 rounded-xl bg-teal-500/10 border border-teal-500/30 flex items-center justify-between gap-3">
                         <div class="text-center flex-1">
                             <div class="text-[11px] text-slate-500 dark:text-slate-400 mb-1">رمز الربط الحالي لهذا الجهاز</div>
                             <div class="font-mono text-2xl font-extrabold text-teal-600 dark:text-teal-400 tracking-wider select-all">${currentCode}</div>
-                            <div class="mt-2 flex items-center justify-center gap-1.5">
-                                <button onclick="window.copyToClipboard('${currentCode}'); window.showToast('تم نسخ رمز الربط السحابي', 'success')" class="px-3 py-1.5 rounded-lg bg-teal-600 text-white text-xs font-bold shadow-sm">
+                            <div class="mt-2 flex flex-wrap items-center justify-center gap-1.5">
+                                <button onclick="window.copyToClipboard('${currentCode}'); window.showToast('تم نسخ رمز الربط السحابي', 'success')" class="px-2.5 py-1.5 rounded-lg bg-teal-600 text-white text-xs font-bold shadow-sm">
                                     نسخ الرمز
                                 </button>
-                                <button onclick="window.pushStateToCloud(true); window.showToast('تم إرسال وتحديث كافة البيانات للسحابة الآن', 'success')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold shadow-sm">
-                                    مزامنة فورية الآن
+                                <button onclick="window.pushStateToCloud(true); window.showToast('تم رفع الجدول والبيانات للسحابة الآن', 'success')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold shadow-sm">
+                                    1. رفع من هذا الجهاز
+                                </button>
+                                <button onclick="window.forcePullFromCloudNow()" class="px-2.5 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-bold shadow-sm">
+                                    2. جلب للجهاز الثاني
                                 </button>
                             </div>
                         </div>
@@ -1364,6 +1413,7 @@
             renderBedsGrid();
             renderProceduresTab();
             renderParserTab();
+            renderFatigueTab();
             renderArchiveTab();
         };
 

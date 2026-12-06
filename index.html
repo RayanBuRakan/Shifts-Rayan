@@ -207,9 +207,9 @@
                 </div>
 
                 <div class="flex items-center gap-1 sm:gap-2 shrink-0">
-                    <button id="cloud-sync-btn" onclick="openCloudSyncModal()" title="حالة المزامنة السحابية التلقائية بين جميع الأجهزة" class="flex items-center gap-1 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg sm:rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-[10px] sm:text-xs font-bold transition">
+                    <button id="cloud-sync-btn" onclick="openCloudSyncModal()" title="حالة الحفظ المحلي والمزامنة السحابية التلقائية" class="flex items-center gap-1 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg sm:rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-[10px] sm:text-xs font-bold transition">
                         <span id="cloud-sync-dot" class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-amber-400 shrink-0"></span>
-                        <span id="cloud-sync-label" class="max-w-[78px] sm:max-w-none truncate">متزامن ☁️</span>
+                        <span id="cloud-sync-label" class="max-w-[115px] sm:max-w-none truncate">محلي + سحاب ☁️</span>
                     </button>
 
                     <button id="pwa-install-btn" onclick="triggerPWAInstall()" class="hidden items-center gap-1 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg sm:rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] sm:text-xs font-bold shadow transition">
@@ -401,7 +401,7 @@
                     <div class="flex items-center gap-3 text-xs text-slate-600 dark:text-slate-300">
                         <span id="briefing-rotation-tag" class="font-bold text-teal-600 dark:text-teal-400"></span>
                         <span>مكة المكرمة: 24°C صافي</span>
-                        <span class="text-emerald-600 dark:text-emerald-400 font-bold">حفظ سحابي تلقائي مشترك ☁️</span>
+                        <span class="text-emerald-600 dark:text-emerald-400 font-bold">حفظ تلقائي محلي + سحابي ☁️</span>
                     </div>
                 </div>
 
@@ -422,7 +422,7 @@
                         </div>
                         <div class="mt-3 pt-2 border-t border-slate-100 dark:border-night-800 flex items-center justify-between">
                             <span id="auto-cycle-status-badge" class="text-[11px] text-emerald-600 dark:text-emerald-400 font-bold">الحفظ والتصفير التلقائي للأسرة مفعّل (+30د بعد الشفت)</span>
-                            <button onclick="openCloudSyncModal()" class="text-xs font-bold text-teal-600 dark:text-teal-400 hover:underline">حالة السحاب</button>
+                            <button onclick="openCloudSyncModal()" class="text-xs font-bold text-teal-600 dark:text-teal-400 hover:underline">حالة الحفظ والسحاب</button>
                         </div>
                     </div>
                 </div>
@@ -496,7 +496,7 @@
                         <div class="text-sm font-extrabold" id="pace-indicator-text">وتيرة هادئة (0 تغيّرات/ساعة)</div>
                     </div>
                     <div class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">
-                        مزامنة لحظية بين جميع أجهزتك • بدون بيانات تعريفية للمرضى
+                        حفظ فوري محلي + رفع تلقائي عند الاتصال • بدون بيانات تعريفية للمرضى
                     </div>
                 </div>
 
@@ -538,7 +538,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
                     <div>
                         <h2 class="text-base font-extrabold">سجل الإجراءات السريع (بلمسة واحدة)</h2>
-                        <p class="text-xs text-slate-500 dark:text-slate-400">يتم الحفظ التلقائي في السحاب وتحديث العدادات على جميع أجهزتك فوراً.</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">يتم الحفظ محلياً فوراً ورفعه تلقائياً للسحاب عند الاتصال.</p>
                     </div>
                     <div class="flex items-center gap-2">
                         <button onclick="openAddCustomProcedureModal()" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-night-800 border border-slate-200 dark:border-night-700 text-xs font-bold hover:border-teal-500 transition">
@@ -750,7 +750,7 @@
         <section id="tab-archive" class="tab-panel hidden space-y-4">
             <div id="eom-reminder-banner" class="bg-emerald-500/15 border border-emerald-500/40 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2">
                 <div class="text-xs font-bold text-emerald-800 dark:text-emerald-300">
-                    السنة العملية: <strong>١٣ روتيشن (١ أكتوبر – ٣٠ سبتمبر)</strong> • متزامن مع تاريخ اليوم (<span id="archive-sync-date-label"></span>) — جميع الروتيشنات محفوظة سحابياً.
+                    السنة العملية: <strong>١٣ روتيشن (١ أكتوبر – ٣٠ سبتمبر)</strong> • متزامن مع تاريخ اليوم (<span id="archive-sync-date-label"></span>) — محفوظ محلياً ومزامن سحابياً.
                 </div>
                 <div class="flex items-center gap-2">
                     <button onclick="switchTab('parser')" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-extrabold">+ إضافة / تعديل جدول روتيشن</button>
@@ -865,26 +865,26 @@
             <div class="bg-white dark:bg-night-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-night-800 space-y-4">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                        <h2 class="text-base font-extrabold">المعمارية وهيكل المزامنة السحابية الفورية (Real-Time Cloud Sync)</h2>
-                        <p class="text-xs text-slate-500 dark:text-slate-400">يعمل النظام بنظام ١٣ روتيشن (١ أكتوبر – ٣٠ سبتمبر) وفق جدول التواريخ المعتمد مع مزامنة سحابية فورية.</p>
+                        <h2 class="text-base font-extrabold">المعمارية وهيكل الحفظ المحلي والمزامنة السحابية (Offline-First Cloud Sync)</h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">يتم الحفظ تلقائياً في الذاكرة المحلية أولاً ثم الرفع تلقائياً إلى السحاب فور توفر الاتصال.</p>
                     </div>
                     <button onclick="openCloudSyncModal()" class="px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-extrabold shadow transition">
-                        إدارة الاتصال السحابي ☁️
+                        إدارة الحفظ والسحاب ☁️
                     </button>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
                     <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-night-800 border border-slate-200 dark:border-night-700">
-                        <div class="font-extrabold text-teal-600 dark:text-teal-400 mb-1">1. نظام ١٣ روتيشن (١ أكتوبر – ٣٠ سبتمبر)</div>
-                        <p class="text-slate-600 dark:text-slate-300">كل روتيشن يمتد حسب تاريخ البداية والنهاية المعتمد بدءاً من 1 Oct حتى 30 Sep.</p>
+                        <div class="font-extrabold text-teal-600 dark:text-teal-400 mb-1">1. حفظ تلقائي محلي فوري (Offline-First)</div>
+                        <p class="text-slate-600 dark:text-slate-300">كل تعديل يُخزَّن محلياً فوراً حتى عند انقطاع الإنترنت أو إغلاق التطبيق.</p>
                     </div>
                     <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-night-800 border border-slate-200 dark:border-night-700">
-                        <div class="font-extrabold text-indigo-600 dark:text-indigo-400 mb-1">2. قراءة جداول الإكسل والرموز الملوّنة</div>
-                        <p class="text-slate-600 dark:text-slate-300">يتعرف على رموز <code class="font-mono">C2</code>, <code class="font-mono">C3</code>, <code class="font-mono">T</code>, <code class="font-mono">TL</code>, <code class="font-mono">AL</code> وألوان Morning / Evening / Night.</p>
+                        <div class="font-extrabold text-indigo-600 dark:text-indigo-400 mb-1">2. رفع تلقائي عند عودة الاتصال</div>
+                        <p class="text-slate-600 dark:text-slate-300">عند عودة الشبكة (`online`) أو استعادة الاتصال السحابي يتم رفع البيانات المعلّقة تلقائياً.</p>
                     </div>
                     <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-night-800 border border-slate-200 dark:border-night-700">
-                        <div class="font-extrabold text-emerald-600 dark:text-emerald-400 mb-1">3. المزامنة السحابية والتصفير الذكي</div>
-                        <p class="text-slate-600 dark:text-slate-300">حفظ فوري عبر الأجهزة، حساب PPH لحظياً، وأرشفة تلقائية للأسرة بعد نهاية الشفت بنصف ساعة.</p>
+                        <div class="font-extrabold text-emerald-600 dark:text-emerald-400 mb-1">3. ١٣ روتيشن (١ أكتوبر – ٣٠ سبتمبر)</div>
+                        <p class="text-slate-600 dark:text-slate-300">حساب الساعات المنجزة والإجمالي السنوي وقراءة جداول الإكسل مع التصفير التلقائي (+30د).</p>
                     </div>
                 </div>
             </div>
@@ -935,7 +935,7 @@
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        // --- AUTOMATIC CLOUD SYNC ENGINE ---
+        // --- AUTOMATIC OFFLINE-FIRST + CLOUD SYNC ENGINE ---
         let cloudDb = null;
         let cloudUser = null;
         let cloudUnsubscribe = null;
@@ -969,22 +969,29 @@
             return buildWorkspaceSpaceId(name);
         }
 
+        function hasPendingCloudChanges() {
+            return Boolean(window.appState && window.appState.pendingCloudSync);
+        }
+
         function updateCloudSyncIndicator(status, labelText) {
             const dot = document.getElementById('cloud-sync-dot');
             const lbl = document.getElementById('cloud-sync-label');
             const btn = document.getElementById('cloud-sync-btn');
             if (!dot || !lbl) return;
 
-            if (status === 'connected') {
+            const isOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
+
+            if (status === 'connected' && !hasPendingCloudChanges()) {
                 dot.className = 'w-2 h-2 rounded-full bg-emerald-400 pulse-dot';
                 lbl.textContent = labelText || 'محفوظ ومتزامن تلقائياً ☁️';
                 if (btn) btn.className = 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-xs font-bold transition';
             } else if (status === 'syncing') {
                 dot.className = 'w-2 h-2 rounded-full bg-sky-400 animate-ping';
-                lbl.textContent = 'جاري المزامنة...';
+                lbl.textContent = labelText || 'جاري الرفع للسحاب...';
+                if (btn) btn.className = 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-700 dark:text-sky-300 border border-sky-500/30 text-xs font-bold transition';
             } else {
                 dot.className = 'w-2 h-2 rounded-full bg-amber-400 pulse-dot';
-                lbl.textContent = labelText || 'ربط السحاب للأجهزة ☁️';
+                lbl.textContent = labelText || (!isOnline ? 'محفوظ محلياً • غير متصل ⏳' : 'محفوظ محلياً • بانتظار الرفع ⏳');
                 if (btn) btn.className = 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-xs font-bold transition';
             }
         }
@@ -1011,12 +1018,18 @@
                 const cfg = customConfigObj || EMBEDDED_CLOUD_CONFIG;
                 if (!cfg || !cfg.apiKey || !cfg.projectId) {
                     cloudSyncReady = false;
-                    updateCloudSyncIndicator('needs_setup', 'ربط السحاب للأجهزة ☁️');
+                    updateCloudSyncIndicator('offline_queued', 'محفوظ محلياً • بانتظار السحاب ⏳');
                     return;
                 }
+                if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+                    cloudSyncReady = false;
+                    updateCloudSyncIndicator('offline_queued', 'محفوظ محلياً • غير متصل ⏳');
+                    return;
+                }
+
                 activeFirebaseConfig = cfg;
                 lastCloudErrorMsg = '';
-                updateCloudSyncIndicator('syncing');
+                updateCloudSyncIndicator('syncing', 'جاري الاتصال بالسحاب...');
 
                 const app = initializeApp(cfg, 'SmartShiftCloudApp_' + Date.now());
                 const auth = getAuth(app);
@@ -1037,7 +1050,7 @@
             } catch (err) {
                 cloudSyncReady = false;
                 lastCloudErrorMsg = err && err.message ? err.message : 'تعذّر الاتصال السحابي';
-                updateCloudSyncIndicator('needs_setup', 'تعذّر الربط السحابي ⚠️');
+                updateCloudSyncIndicator('offline_queued', 'محفوظ محلياً • بانتظار الرفع ⏳');
             }
         }
 
@@ -1046,65 +1059,148 @@
             if (cloudUnsubscribe) cloudUnsubscribe();
 
             const cleanSpaceId = String(spaceId).trim().toUpperCase();
-            updateCloudSyncIndicator('syncing');
+            updateCloudSyncIndicator('syncing', 'جاري مزامنة السحاب...');
             const docRef = doc(cloudDb, 'artifacts', appId, 'public', 'data', 'shared_shift_spaces', cleanSpaceId);
 
             cloudUnsubscribe = onSnapshot(docRef, (snap) => {
                 lastCloudErrorMsg = '';
                 cloudSyncReady = true;
-                updateCloudSyncIndicator('connected', 'محفوظ ومتزامن تلقائياً ☁️');
+
+                // إذا كانت هناك تغييرات محلية غير مرفوعة، نرفعها أولاً ولا نستبدلها ببيانات قديمة
+                if (hasPendingCloudChanges()) {
+                    pushStateToCloud(true);
+                    return;
+                }
+
                 if (snap.exists()) {
                     const data = snap.data();
                     if (data && data.payloadJson && data.senderSessionId !== window._sessionDeviceId) {
                         try {
                             isApplyingRemoteUpdate = true;
                             const remoteState = JSON.parse(data.payloadJson);
-                            window.appState = { ...window.appState, ...remoteState };
-                            if (typeof window.refreshAllUIFromState === 'function') {
-                                window.refreshAllUIFromState();
+                            const localUpdatedAt = (window.appState && window.appState.lastLocalModifiedAt) || 0;
+                            const remoteUpdatedAt = remoteState.lastLocalModifiedAt || data.updatedAt || 0;
+
+                            if (remoteUpdatedAt >= localUpdatedAt) {
+                                window.appState = { ...window.appState, ...remoteState, pendingCloudSync: false };
+                                if (typeof window.persistLocalSnapshot === 'function') {
+                                    window.persistLocalSnapshot(window.appState);
+                                }
+                                if (typeof window.refreshAllUIFromState === 'function') {
+                                    window.refreshAllUIFromState();
+                                }
+                            } else {
+                                pushStateToCloud(true);
                             }
                         } catch (e) {}
                         finally { isApplyingRemoteUpdate = false; }
                     }
+                    updateCloudSyncIndicator('connected', 'محفوظ ومتزامن تلقائياً ☁️');
                 } else {
                     pushStateToCloud(true);
                 }
             }, (error) => {
                 cloudSyncReady = false;
                 lastCloudErrorMsg = error && error.message ? error.message : 'خطأ في المزامنة';
-                updateCloudSyncIndicator('needs_setup', 'تعذّر المزامنة ⚠️');
+                updateCloudSyncIndicator('offline_queued', 'محفوظ محلياً • بانتظار الرفع ⏳');
             });
         }
 
-        function pushStateToCloud(immediate = false) {
-            if (!cloudDb || !cloudUser || !cloudSyncReady || isApplyingRemoteUpdate) return;
+        async function pushStateToCloud(immediate = false) {
+            if (!window.appState) return;
+            if (typeof window.persistLocalSnapshot === 'function') {
+                window.persistLocalSnapshot(window.appState);
+            }
+
+            if (isApplyingRemoteUpdate) return;
+
+            const isOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
+            if (!isOnline || !cloudDb || !cloudUser || !cloudSyncReady) {
+                window.appState.pendingCloudSync = true;
+                if (typeof window.persistLocalSnapshot === 'function') {
+                    window.persistLocalSnapshot(window.appState);
+                }
+                updateCloudSyncIndicator('offline_queued', !isOnline ? 'محفوظ محلياً • غير متصل ⏳' : 'محفوظ محلياً • بانتظار الرفع ⏳');
+                return;
+            }
+
             const spaceId = getActiveSharedSpaceId();
             const docRef = doc(cloudDb, 'artifacts', appId, 'public', 'data', 'shared_shift_spaces', spaceId);
 
             const executePush = async () => {
+                if (typeof navigator !== 'undefined' && !navigator.onLine) {
+                    window.appState.pendingCloudSync = true;
+                    updateCloudSyncIndicator('offline_queued', 'محفوظ محلياً • غير متصل ⏳');
+                    return;
+                }
                 try {
-                    updateCloudSyncIndicator('syncing');
+                    updateCloudSyncIndicator('syncing', 'جاري رفع التعديلات للسحاب...');
+                    const payloadToSend = { ...window.appState, pendingCloudSync: false };
                     await setDoc(docRef, {
-                        payloadJson: JSON.stringify(window.appState),
+                        payloadJson: JSON.stringify(payloadToSend),
                         updatedAt: Date.now(),
                         senderSessionId: window._sessionDeviceId
                     }, { merge: true });
+
+                    window.appState.pendingCloudSync = false;
+                    window.appState.lastCloudSyncedAt = Date.now();
+                    if (typeof window.persistLocalSnapshot === 'function') {
+                        window.persistLocalSnapshot(window.appState);
+                    }
                     updateCloudSyncIndicator('connected', 'محفوظ ومتزامن تلقائياً ☁️');
+
+                    if (window._wasOfflineBeforeSync && typeof window.showToast === 'function') {
+                        window._wasOfflineBeforeSync = false;
+                        window.showToast('عاد الاتصال وتم رفع البيانات المحفوظة محلياً إلى السحاب ☁️', 'success');
+                    }
                 } catch (e) {
-                    updateCloudSyncIndicator('needs_setup', 'تعذّر الحفظ السحابي ⚠️');
+                    window.appState.pendingCloudSync = true;
+                    if (typeof window.persistLocalSnapshot === 'function') {
+                        window.persistLocalSnapshot(window.appState);
+                    }
+                    updateCloudSyncIndicator('offline_queued', 'محفوظ محلياً • بانتظار الرفع ⏳');
                 }
             };
 
-            if (immediate) executePush();
+            if (immediate) await executePush();
             else {
                 clearTimeout(syncPushTimeout);
                 syncPushTimeout = setTimeout(executePush, 350);
             }
         }
 
+        window.addEventListener('online', () => {
+            window._wasOfflineBeforeSync = true;
+            if (!cloudSyncReady) {
+                initAutomaticCloudSync(activeFirebaseConfig);
+            } else {
+                pushStateToCloud(true);
+            }
+        });
+
+        window.addEventListener('offline', () => {
+            window._wasOfflineBeforeSync = true;
+            if (window.appState) {
+                window.appState.pendingCloudSync = true;
+                if (typeof window.persistLocalSnapshot === 'function') {
+                    window.persistLocalSnapshot(window.appState);
+                }
+            }
+            updateCloudSyncIndicator('offline_queued', 'محفوظ محلياً • غير متصل ⏳');
+        });
+
+        setInterval(() => {
+            const isOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
+            if (isOnline && hasPendingCloudChanges()) {
+                if (!cloudSyncReady) initAutomaticCloudSync(activeFirebaseConfig);
+                else pushStateToCloud(true);
+            }
+        }, 12000);
+
         window._sessionDeviceId = 'DEV-' + Math.random().toString(36).substring(2, 10);
         window.pushStateToCloud = pushStateToCloud;
         window.subscribeToSharedCloudWorkspace = subscribeToSharedCloudWorkspace;
+        window.updateCloudSyncIndicator = updateCloudSyncIndicator;
 
         window.applyManualFirebaseConfig = function() {
             const rawEl = document.getElementById('firebase-json-input');
@@ -1121,21 +1217,34 @@
 
         window.openCloudSyncModal = function() {
             const spaceId = getActiveSharedSpaceId();
-            window.openModal('المزامنة السحابية التلقائية المشتركة ☁️', `
+            const isOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
+            const pending = hasPendingCloudChanges();
+            const lastSyncText = (window.appState && window.appState.lastCloudSyncedAt)
+                ? new Date(window.appState.lastCloudSyncedAt).toLocaleTimeString('ar-SA')
+                : 'لم يتم بعد';
+
+            window.openModal('الحفظ التلقائي المحلي والمزامنة السحابية ☁️', `
                 <div class="space-y-3">
-                    <div class="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30">
-                        <div class="flex items-center justify-between mb-1">
-                            <span class="font-extrabold text-emerald-700 dark:text-emerald-300">حالة الاتصال السحابي</span>
-                            <span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold">${cloudSyncReady ? 'متصل' : 'بانتظار الربط'}</span>
+                    <div class="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 space-y-1.5">
+                        <div class="flex items-center justify-between">
+                            <span class="font-extrabold text-emerald-700 dark:text-emerald-300">حالة الشبكة والسحاب</span>
+                            <span class="px-2 py-0.5 rounded-full ${isOnline && cloudSyncReady && !pending ? 'bg-emerald-600 text-white' : 'bg-amber-500 text-slate-950'} text-[10px] font-bold">
+                                ${!isOnline ? 'غير متصل (حفظ محلي)' : (pending ? 'بانتظار رفع تغييرات محلية' : (cloudSyncReady ? 'متصل ومتزامن' : 'جاري الاتصال'))}
+                            </span>
                         </div>
                         <p class="text-slate-600 dark:text-slate-300 leading-relaxed">
-                            المساحة المشتركة: <strong class="font-mono">${spaceId}</strong> — جميع الروتيشنات (١–١٣) والجداول تُحفظ تلقائياً.
+                            المساحة المشتركة: <strong class="font-mono">${spaceId}</strong><br>
+                            الحفظ المحلي التلقائي: <strong class="text-emerald-600 dark:text-emerald-400">مفعّل دائماً (حتى بدون إنترنت)</strong><br>
+                            آخر رفع ناجح للسحاب: <strong class="font-mono">${lastSyncText}</strong>
                         </p>
                     </div>
+                    <button onclick="window.pushStateToCloud(true); window.closeModal();" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold">
+                        رفع البيانات المحفوظة محلياً الآن ☁️
+                    </button>
                     <div>
                         <label class="font-bold block mb-1">تحديث إعدادات Firebase Config (اختياري):</label>
                         <textarea id="firebase-json-input" rows="3" dir="ltr" class="w-full p-2.5 rounded-xl bg-white dark:bg-night-800 border border-slate-300 dark:border-night-700 font-mono text-[11px]"></textarea>
-                        <button onclick="window.applyManualFirebaseConfig()" class="mt-2 w-full py-2.5 rounded-xl bg-teal-600 text-white font-extrabold">حفظ وإعادة الاتصال</button>
+                        <button onclick="window.applyManualFirebaseConfig()" class="mt-2 w-full py-2 rounded-xl bg-teal-600 text-white font-extrabold">حفظ وإعادة الاتصال</button>
                     </div>
                 </div>
             `);
@@ -1149,11 +1258,6 @@
         const TOTAL_ROTATIONS = 13;
         const GREGORIAN_MONTHS_AR = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 
-        // Exact rotation windows from user schedule image:
-        // R1: 1 Oct - 31 Oct | R2: 01 Nov - 28 Nov | R3: 29 Nov - 26 Dec | R4: 27 Dec - 23 Jan
-        // R5: 24 Jan - 20 Feb | R6: 21 Feb - 20 Mar | R7: 21 Mar - 17 Apr | R8: 18 Apr - 15 May
-        // R9: 16 May - 12 Jun | R10: 13 Jun - 10 Jul | R11: 11 Jul - 07 Aug | R12: 08 Aug - 04 Sep
-        // R13: 05 Sep - 30 Sep
         const ROTATION_WINDOWS_SPEC = [
             { startMonth: 9, startDay: 1,  endMonth: 9,  endDay: 31, enLabel: '1 Oct - 31 Oct' },
             { startMonth: 10, startDay: 1,  endMonth: 10, endDay: 28, enLabel: '01 Nov - 28 Nov' },
@@ -1187,12 +1291,7 @@
             const y = refDate.getFullYear();
             const m = refDate.getMonth();
             const startYear = m >= 9 ? y : y - 1;
-            return new Date(startYear, 9, 1, 0, 0, 0, 0); // 1 October
-        }
-
-        function getAcademicYearEndDate(refDate = new Date()) {
-            const start = getAcademicYearStartDate(refDate);
-            return new Date(start.getFullYear() + 1, 8, 30, 23, 59, 59, 999); // 30 September
+            return new Date(startYear, 9, 1, 0, 0, 0, 0);
         }
 
         function getAcademicYearLabel(refDate = new Date()) {
@@ -1201,7 +1300,6 @@
         }
 
         function resolveCalendarYearInAcademicCycle(monthIndex, acadStartYear) {
-            // Academic cycle runs Oct (9) -> Dec (11) in acadStartYear, and Jan (0) -> Sep (8) in acadStartYear + 1
             return monthIndex >= 9 ? acadStartYear : acadStartYear + 1;
         }
 
@@ -1210,8 +1308,7 @@
             const spec = ROTATION_WINDOWS_SPEC[safeIdx];
             const acadStartYear = getAcademicYearStartDate(refDate).getFullYear();
             const yr = resolveCalendarYearInAcademicCycle(spec.startMonth, acadStartYear);
-            const d = new Date(yr, spec.startMonth, spec.startDay, 0, 0, 0, 0);
-            return d;
+            return new Date(yr, spec.startMonth, spec.startDay, 0, 0, 0, 0);
         }
 
         function getRotationEndDate(rotIdx, refDate = new Date()) {
@@ -1359,7 +1456,6 @@
             else if (hour >= 12 && hour < 18) greeting = `طاب يومك د. ${appState.staffName}`;
             else greeting = `قوّاك الله د. ${appState.staffName}`;
 
-            const now = new Date();
             const { todayFormatted, todayCode, isOffToday, nextShiftEntry, curRotIdx } = getTodayAndNextShiftInfo();
             const activeBeds = appState.beds.filter(b => (b.note && b.note.trim()) || (b.tag && b.tag.trim())).length;
             const radarStats = calculateRotationRadarStats();
@@ -1449,7 +1545,38 @@
             initWelcomeSplash();
         }
 
-        // --- STATE & 13 ROTATION SCHEDULES ---
+        // --- STATE, LOCAL PERSISTENCE & 13 ROTATION SCHEDULES ---
+        const LOCAL_STORAGE_KEY_PREFIX = 'smart_shift_orchestrator_local_v1_';
+
+        function getLocalStorageKeyForName(nameStr) {
+            const clean = String(nameStr || 'RAYAN').trim().toUpperCase().replace(/[^A-Z0-9\u0600-\u06FF]+/g, '-');
+            return `${LOCAL_STORAGE_KEY_PREFIX}${clean || 'DEFAULT'}`;
+        }
+
+        function persistLocalSnapshot(stateObj) {
+            try {
+                if (!stateObj) return;
+                const key = getLocalStorageKeyForName(stateObj.staffName);
+                const serialized = JSON.stringify(stateObj);
+                localStorage.setItem(key, serialized);
+                localStorage.setItem(`${LOCAL_STORAGE_KEY_PREFIX}LAST_ACTIVE_NAME`, stateObj.staffName || 'Rayan');
+            } catch (e) {}
+        }
+
+        function loadLocalSnapshotIfExists() {
+            try {
+                const lastName = localStorage.getItem(`${LOCAL_STORAGE_KEY_PREFIX}LAST_ACTIVE_NAME`) || 'Rayan';
+                const primaryKey = getLocalStorageKeyForName(lastName);
+                const raw = localStorage.getItem(primaryKey);
+                if (!raw) return null;
+                return JSON.parse(raw);
+            } catch (e) {
+                return null;
+            }
+        }
+
+        window.persistLocalSnapshot = persistLocalSnapshot;
+
         function buildRotationDaysArray(rotIdx, refDate = new Date()) {
             const daysCount = getRotationDaysCount(rotIdx, refDate);
             const startDt = getRotationStartDate(rotIdx, refDate);
@@ -1564,6 +1691,9 @@
             staffName: 'Rayan',
             themeMode: 'auto',
             privacyBlur: false,
+            pendingCloudSync: false,
+            lastLocalModifiedAt: 0,
+            lastCloudSyncedAt: 0,
             selectedRotationIdx: findRotationIndexForDate(new Date()),
             selectedFlexRotationIdx: findRotationIndexForDate(new Date()),
             rotationTitles: buildDefaultRotationTitles(),
@@ -1607,7 +1737,10 @@
             monthlyArchive: buildEmptyRotationArchive()
         };
 
-        let appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+        const savedLocalSnapshot = loadLocalSnapshotIfExists();
+        let appState = savedLocalSnapshot
+            ? { ...JSON.parse(JSON.stringify(DEFAULT_STATE)), ...savedLocalSnapshot }
+            : JSON.parse(JSON.stringify(DEFAULT_STATE));
         window.appState = appState;
         let lastClearedBedSnapshot = null;
         let bedSwapSourceId = null;
@@ -1722,9 +1855,14 @@
         }
 
         function saveState() {
+            appState.lastLocalModifiedAt = Date.now();
+            appState.pendingCloudSync = true;
+            persistLocalSnapshot(appState);
             window.appState = appState;
             if (typeof window.pushStateToCloud === 'function') {
                 window.pushStateToCloud(false);
+            } else if (typeof window.updateCloudSyncIndicator === 'function') {
+                window.updateCloudSyncIndicator('offline_queued', 'محفوظ محلياً • بانتظار الرفع ⏳');
             }
         }
 
@@ -2195,7 +2333,7 @@
                 { id: 'procedures', title: 'سجل الإجراءات', desc: 'تسجيل الإجراءات الطبية بلمسة واحدة', icon: '🩺', badge: `${totalProcsCount} إجراء`, gradient: 'from-rose-500/15 to-pink-500/10 border-slate-200 dark:border-night-800', badgeClass: 'bg-rose-500/15 text-rose-700 dark:text-rose-300' },
                 { id: 'fatigue', title: 'الإرهاق والتبديل', desc: 'مؤشر الإرهاق ومحاكي تبديل الورديات', icon: '⚡', badge: `${fatigueScore}/100`, gradient: 'from-indigo-500/15 to-violet-500/10 border-slate-200 dark:border-night-800', badgeClass: 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300' },
                 { id: 'archive', title: 'الأرشيف والسنوية', desc: 'حصاد ١٣ روتيشن (١ أكتوبر – ٣٠ سبتمبر) والطباعة PDF', icon: '📊', badge: `${annualShiftsTotal} شفت`, gradient: 'from-purple-500/15 to-fuchsia-500/10 border-slate-200 dark:border-night-800', badgeClass: 'bg-purple-500/15 text-purple-700 dark:text-purple-300' },
-                { id: 'architecture', title: 'هيكل البيانات والسحاب', desc: 'المعمارية والمزامنة السحابية الفورية بين الأجهزة', icon: '☁️', badge: 'مزامنة ☁️', gradient: 'from-cyan-500/15 to-sky-500/10 border-slate-200 dark:border-night-800', badgeClass: 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-300' }
+                { id: 'architecture', title: 'هيكل البيانات والسحاب', desc: 'الحفظ المحلي الفوري والرفع التلقائي عند الاتصال', icon: '☁️', badge: appState.pendingCloudSync ? 'بانتظار الرفع ⏳' : 'مزامنة ☁️', gradient: 'from-cyan-500/15 to-sky-500/10 border-slate-200 dark:border-night-800', badgeClass: 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-300' }
             ];
 
             grid.innerHTML = apps.map(app => `
@@ -3153,7 +3291,6 @@
             const target = appState.staffName || 'Rayan';
             const selectedRIdx = typeof appState.selectedRotationIdx === 'number' ? appState.selectedRotationIdx : findRotationIndexForDate(new Date());
 
-            let bestDateRowIdx = -1;
             let bestDateCols = [];
             for (let r = 0; r < matrix.length; r++) {
                 const row = matrix[r] || [];
@@ -3162,7 +3299,7 @@
                     const cellStr = String(row[c] ?? '').trim();
                     if (/^(?:[1-9]|[12]\d|3[01])$/.test(cellStr)) colsWithDays.push({ colIdx: c, dayNum: parseInt(cellStr, 10) });
                 }
-                if (colsWithDays.length > bestDateCols.length && colsWithDays.length >= 14) { bestDateCols = colsWithDays; bestDateRowIdx = r; }
+                if (colsWithDays.length > bestDateCols.length && colsWithDays.length >= 14) { bestDateCols = colsWithDays; }
             }
 
             const foundDutyTimes = extractDutyTimesFromMatrix(matrix, selectedRIdx);
@@ -3327,448 +3464,331 @@
                 if (i > 0 && scheduleArr[i - 1].normalized === 'N' && d.normalized === 'D') shortTurnarounds++;
                 if ((i % 7 === 5 || i % 7 === 6) && d.normalized !== 'OFF') weekendShifts++;
             });
-            return { totalWork, maxNightStreak, shortTurnarounds, weekendShifts, fatigueScore: Math.min(100, Math.round(totalWork * 2.5 + maxNightStreak * 12 + shortTurnarounds * 20)) };
+            return { totalWork, maxNightStreak, shortTurnarounds, weekendShifts, fatigueScore: Math.min(100, totalWork * 2 + maxNightStreak * 12 + shortTurnarounds * 18 + weekendShifts * 3) };
         }
 
         function renderFatigueTab() {
-            const activeSched = getScheduleForRotation(appState.selectedRotationIdx);
-            const stats = analyzeScheduleMetrics(activeSched);
+            const rIdx = appState.selectedRotationIdx;
+            const sched = getScheduleForRotation(rIdx);
+            const m = analyzeScheduleMetrics(sched);
             document.getElementById('fatigue-kpi-cards').innerHTML = `
-                <div class="bg-white dark:bg-night-900 p-4 rounded-2xl border border-slate-200 dark:border-night-800"><div class="text-xs text-slate-500">مؤشر الإرهاق للروتيشن</div><div class="text-2xl font-extrabold font-mono mt-1 ${stats.fatigueScore > 65 ? 'text-rose-500' : 'text-teal-500'}">${stats.fatigueScore}/100</div></div>
-                <div class="bg-white dark:bg-night-900 p-4 rounded-2xl border border-slate-200 dark:border-night-800"><div class="text-xs text-slate-500">أطول سلسلة ليلي متتالية</div><div class="text-2xl font-extrabold font-mono mt-1 text-indigo-500">${stats.maxNightStreak} ليالٍ</div></div>
-                <div class="bg-white dark:bg-night-900 p-4 rounded-2xl border border-slate-200 dark:border-night-800"><div class="text-xs text-slate-500">فترات راحة قصيرة (N→D)</div><div class="text-2xl font-extrabold font-mono mt-1 ${stats.shortTurnarounds > 0 ? 'text-amber-500' : 'text-emerald-500'}">${stats.shortTurnarounds}</div></div>
-                <div class="bg-white dark:bg-night-900 p-4 rounded-2xl border border-slate-200 dark:border-night-800"><div class="text-xs text-slate-500">مناوبات نهاية الأسبوع</div><div class="text-2xl font-extrabold font-mono mt-1">${stats.weekendShifts} شفت</div></div>
+                <div class="bg-white dark:bg-night-900 rounded-2xl p-4 border border-slate-200 dark:border-night-800"><div class="text-xs text-slate-500">مؤشر الإرهاق (${getRotationLabelAr(rIdx)})</div><div class="text-2xl font-extrabold font-mono mt-1 ${m.fatigueScore >= 65 ? 'text-rose-500' : 'text-teal-500'}">${m.fatigueScore} / 100</div></div>
+                <div class="bg-white dark:bg-night-900 rounded-2xl p-4 border border-slate-200 dark:border-night-800"><div class="text-xs text-slate-500">أقصى تتابع ليلي</div><div class="text-2xl font-extrabold font-mono mt-1">${m.maxNightStreak} ليالي</div></div>
+                <div class="bg-white dark:bg-night-900 rounded-2xl p-4 border border-slate-200 dark:border-night-800"><div class="text-xs text-slate-500">انتقالات سريعة (N → D)</div><div class="text-2xl font-extrabold font-mono mt-1 ${m.shortTurnarounds > 0 ? 'text-amber-500' : 'text-emerald-500'}">${m.shortTurnarounds}</div></div>
+                <div class="bg-white dark:bg-night-900 rounded-2xl p-4 border border-slate-200 dark:border-night-800"><div class="text-xs text-slate-500">مناوبات نهاية الأسبوع</div><div class="text-2xl font-extrabold font-mono mt-1">${m.weekendShifts} أيام</div></div>
             `;
-
             const fromSel = document.getElementById('swap-from-day');
             const toSel = document.getElementById('swap-to-day');
-            const workDays = activeSched.filter(d => d.normalized !== 'OFF');
-            const offDays = activeSched.filter(d => d.normalized === 'OFF');
-
-            fromSel.innerHTML = workDays.length ? workDays.map(d => `<option value="${d.day}">يوم ${d.day} • ${d.gregorianLabel || ''} (${d.weekday || ''}) — ${d.raw}</option>`).join('') : '<option value="1">لا توجد ورديات عمل</option>';
-            toSel.innerHTML = offDays.length ? offDays.map(d => `<option value="${d.day}">يوم ${d.day} • ${d.gregorianLabel || ''} (${d.weekday || ''}) — راحة (OFF)</option>`).join('') : '<option value="2">لا توجد أيام راحة</option>';
+            const workDays = sched.filter(d => d.normalized !== 'OFF');
+            const offDays = sched.filter(d => d.normalized === 'OFF');
+            fromSel.innerHTML = workDays.length ? workDays.map(d => `<option value="${d.day - 1}">${d.gregorianLabel || 'يوم ' + d.day} (${d.raw})</option>`).join('') : '<option value="0">يوم 1 (OFF)</option>';
+            toSel.innerHTML = offDays.length ? offDays.map(d => `<option value="${d.day - 1}">${d.gregorianLabel || 'يوم ' + d.day} (OFF)</option>`).join('') : '<option value="1">يوم 2 (OFF)</option>';
             runSwapSimulation();
         }
 
         function runSwapSimulation() {
-            const activeSched = getScheduleForRotation(appState.selectedRotationIdx);
-            const fromDay = parseInt(document.getElementById('swap-from-day').value, 10);
-            const toDay = parseInt(document.getElementById('swap-to-day').value, 10);
-            const beforeMetrics = analyzeScheduleMetrics(activeSched);
-            const simulatedArr = JSON.parse(JSON.stringify(activeSched));
-            const idxA = simulatedArr.findIndex(d => d.day === fromDay);
-            const idxB = simulatedArr.findIndex(d => d.day === toDay);
-
-            if (idxA !== -1 && idxB !== -1) {
-                const temp = { raw: simulatedArr[idxA].raw, normalized: simulatedArr[idxA].normalized };
-                simulatedArr[idxA].raw = simulatedArr[idxB].raw; simulatedArr[idxA].normalized = simulatedArr[idxB].normalized;
-                simulatedArr[idxB].raw = temp.raw; simulatedArr[idxB].normalized = temp.normalized;
+            const fromIdx = parseInt(document.getElementById('swap-from-day').value, 10) || 0;
+            const toIdx = parseInt(document.getElementById('swap-to-day').value, 10) || 0;
+            const rIdx = appState.selectedRotationIdx;
+            const baseSched = getScheduleForRotation(rIdx);
+            const before = analyzeScheduleMetrics(baseSched);
+            const simSched = JSON.parse(JSON.stringify(baseSched));
+            if (simSched[fromIdx] && simSched[toIdx]) {
+                const tmpRaw = simSched[fromIdx].raw, tmpNorm = simSched[fromIdx].normalized;
+                simSched[fromIdx].raw = simSched[toIdx].raw; simSched[fromIdx].normalized = simSched[toIdx].normalized;
+                simSched[toIdx].raw = tmpRaw; simSched[toIdx].normalized = tmpNorm;
             }
-
-            const afterMetrics = analyzeScheduleMetrics(simulatedArr);
-            const diff = beforeMetrics.fatigueScore - afterMetrics.fatigueScore;
-            const verdict = document.getElementById('swap-verdict-badge');
-
-            if (diff > 0) { verdict.className = 'px-3 py-1 rounded-xl text-xs font-extrabold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'; verdict.textContent = `تبديل مجدٍ: يخفض مؤشر الإرهاق بمقدار ${diff} نقاط`; }
-            else if (diff === 0) { verdict.className = 'px-3 py-1 rounded-xl text-xs font-extrabold bg-sky-500/15 text-sky-700 dark:text-sky-300'; verdict.textContent = `تبديل متوازن`; }
-            else { verdict.className = 'px-3 py-1 rounded-xl text-xs font-extrabold bg-rose-500/15 text-rose-700 dark:text-rose-300'; verdict.textContent = `تنبيه: يرفع العبء (+${Math.abs(diff)} نقاط)`; }
-
+            const after = analyzeScheduleMetrics(simSched);
+            const badge = document.getElementById('swap-verdict-badge');
+            if (after.fatigueScore <= before.fatigueScore) { badge.textContent = 'التبديل يحسّن التوازن والراحة'; badge.className = 'px-3 py-1 rounded-xl text-xs font-extrabold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'; }
+            else { badge.textContent = 'تنبيه: التبديل يرفع ضغط الجدول'; badge.className = 'px-3 py-1 rounded-xl text-xs font-extrabold bg-amber-500/15 text-amber-700 dark:text-amber-300'; }
             document.getElementById('swap-comparison-grid').innerHTML = `
-                <div class="p-3.5 rounded-xl border border-slate-200 dark:border-night-700 bg-slate-50 dark:bg-night-800/60 text-xs space-y-1.5"><div class="font-extrabold text-slate-500">قبل التبديل</div><div>مؤشر الإرهاق: <strong class="font-mono">${beforeMetrics.fatigueScore}/100</strong></div><div>أطول سلسلة ليلي: <strong>${beforeMetrics.maxNightStreak} ليالٍ</strong></div></div>
-                <div class="p-3.5 rounded-xl border border-teal-500/40 bg-teal-500/5 text-xs space-y-1.5"><div class="font-extrabold text-teal-600 dark:text-teal-400">بعد التبديل</div><div>مؤشر الإرهاق: <strong class="font-mono">${afterMetrics.fatigueScore}/100</strong></div><div>أطول سلسلة ليلي: <strong>${afterMetrics.maxNightStreak} ليالٍ</strong></div></div>
+                <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-night-800 border border-slate-200 dark:border-night-700"><div class="text-xs font-extrabold text-slate-500 mb-2">قبل التبديل (${getRotationLabelAr(rIdx)})</div><div class="text-sm font-bold">مؤشر الإرهاق: <span class="font-mono">${before.fatigueScore}/100</span></div><div class="text-xs text-slate-500 mt-1">انتقالات N→D: ${before.shortTurnarounds} • أقصى ليلي: ${before.maxNightStreak}</div></div>
+                <div class="p-3.5 rounded-2xl bg-teal-50/60 dark:bg-teal-950/30 border border-teal-500/30"><div class="text-xs font-extrabold text-teal-600 dark:text-teal-400 mb-2">بعد التبديل المقترح</div><div class="text-sm font-bold">مؤشر الإرهاق: <span class="font-mono">${after.fatigueScore}/100</span></div><div class="text-xs text-slate-500 mt-1">انتقالات N→D: ${after.shortTurnarounds} • أقصى ليلي: ${after.maxNightStreak}</div></div>
             `;
-
-            const shiftObj = activeSched.find(d => d.day === fromDay);
-            const targetObj = activeSched.find(d => d.day === toDay);
-            document.getElementById('swap-generated-message').textContent = `السلام عليكم دكتور، أتمنى أن تكون بخير. هل يناسبك تبديل مناوبتي (${shiftObj ? shiftObj.raw : 'N'}) في ${shiftObj ? shiftObj.gregorianLabel : 'يوم ' + fromDay} مقابل ${targetObj ? targetObj.gregorianLabel : 'يوم ' + toDay}؟ شاكر تعاونك.`;
+            const dFrom = baseSched[fromIdx] || { day: fromIdx + 1, raw: 'N', gregorianLabel: '' };
+            const dTo = baseSched[toIdx] || { day: toIdx + 1, gregorianLabel: '' };
+            document.getElementById('swap-generated-message').textContent = `السلام عليكم زميلي العزيز، هل بالإمكان تبديل مناوبة (${dFrom.gregorianLabel || 'يوم ' + dFrom.day} - ${dFrom.raw}) في ${getRotationLabelAr(rIdx)} مقابل (${dTo.gregorianLabel || 'يوم ' + dTo.day})؟ ولك جزيل الشكر.`;
         }
 
         function applySimulatedSwap() {
+            const fromIdx = parseInt(document.getElementById('swap-from-day').value, 10) || 0;
+            const toIdx = parseInt(document.getElementById('swap-to-day').value, 10) || 0;
             const rIdx = appState.selectedRotationIdx;
-            const activeSched = getScheduleForRotation(rIdx);
-            const fromDay = parseInt(document.getElementById('swap-from-day').value, 10);
-            const toDay = parseInt(document.getElementById('swap-to-day').value, 10);
-            const idxA = activeSched.findIndex(d => d.day === fromDay);
-            const idxB = activeSched.findIndex(d => d.day === toDay);
-            if (idxA !== -1 && idxB !== -1) {
-                const temp = { raw: activeSched[idxA].raw, normalized: activeSched[idxA].normalized };
-                activeSched[idxA].raw = activeSched[idxB].raw; activeSched[idxA].normalized = activeSched[idxB].normalized;
-                activeSched[idxB].raw = temp.raw; activeSched[idxB].normalized = temp.normalized;
-                setScheduleForRotation(rIdx, activeSched);
-                syncAllRotationsSchedulesToArchiveAuto(true);
-                saveState(); renderFatigueTab(); renderArchiveTab(); renderHomeLauncher(); renderRadarTab();
-                showToast('تم اعتماد التبديل وحفظه', 'success');
-            }
+            const sched = getScheduleForRotation(rIdx);
+            if (!sched[fromIdx] || !sched[toIdx]) return;
+            const tmpRaw = sched[fromIdx].raw, tmpNorm = sched[fromIdx].normalized;
+            sched[fromIdx].raw = sched[toIdx].raw; sched[fromIdx].normalized = sched[toIdx].normalized;
+            sched[toIdx].raw = tmpRaw; sched[toIdx].normalized = tmpNorm;
+            setScheduleForRotation(rIdx, sched);
+            syncAllRotationsSchedulesToArchiveAuto(true);
+            saveState(); renderParserTab(); renderFatigueTab(); renderArchiveTab();
+            showToast(`تم اعتماد التبديل في ${getRotationLabelAr(rIdx)}`, 'success');
         }
 
-        function copySwapMessage() { copyToClipboard(document.getElementById('swap-generated-message').textContent); showToast('تم نسخ الرسالة', 'success'); }
+        function copySwapMessage() { copyToClipboard(document.getElementById('swap-generated-message').textContent); showToast('تم نسخ رسالة التبديل', 'success'); }
 
-        // --- TAB 6: 13 ROTATIONS ARCHIVE, COMPLETED HOURS & PRINTABLE PDF ---
-        function calcRotationHours(m, rotIdx = 0) {
+        // --- TAB 6: ARCHIVE & 13-ROTATION ANNUAL SUMMARY ---
+        function getRotationHoursFromArchive(rotObj) {
             ensureRotationConfigsInitialized();
-            const rCfg = appState.rotationShiftConfigs[rotIdx] || {};
-            const hD = (rCfg.D && rCfg.D.hours) || appState.shiftHours.D || 8;
-            const hE = (rCfg.E && rCfg.E.hours) || appState.shiftHours.E || 8;
-            const hN = (rCfg.N && rCfg.N.hours) || appState.shiftHours.N || 8;
-            return +((m.D * hD) + (m.E * hE) + (m.N * hN) + (m.overtime || 0)).toFixed(1);
+            const rIdx = typeof rotObj.rotationIndex === 'number' ? rotObj.rotationIndex : 0;
+            const rCfg = appState.rotationShiftConfigs[rIdx] || appState.dutyTimes;
+            const hD = +(rCfg.D?.hours || 8), hE = +(rCfg.E?.hours || 8), hN = +(rCfg.N?.hours || 8);
+            const hasBreakdown = (rotObj.D || 0) + (rotObj.E || 0) + (rotObj.N || 0) > 0;
+            if (hasBreakdown) return +(((rotObj.D || 0) * hD) + ((rotObj.E || 0) * hE) + ((rotObj.N || 0) * hN)).toFixed(1);
+            return +((rotObj.shifts || 0) * ((hD + hE + hN) / 3)).toFixed(1);
         }
 
-        function calcCompletedHoursUpToDate(refDate = new Date()) {
-            ensureRotationConfigsInitialized();
-            ensureSchedulesAndRotationsInitialized();
-            const nowMins = refDate.getHours() * 60 + refDate.getMinutes();
-            const todayNorm = new Date(refDate.getFullYear(), refDate.getMonth(), refDate.getDate()).getTime();
-            const curRotIdx = findRotationIndexForDate(refDate);
-
-            let completedHrs = 0;
-            let completedShiftsCount = 0;
-            const rotCompletedMap = {};
-            for (let i = 0; i < TOTAL_ROTATIONS; i++) rotCompletedMap[i] = { hours: 0, shifts: 0 };
-
-            for (let rIdx = 0; rIdx < TOTAL_ROTATIONS; rIdx++) {
-                const rSched = getScheduleForRotation(rIdx);
-                const hasExplicitDays = rSched.some(d => ['D', 'E', 'N'].includes(d.normalized));
-
-                if (hasExplicitDays) {
-                    rSched.forEach((entry) => {
-                        if (!['D', 'E', 'N'].includes(entry.normalized) || !entry.isoDate) return;
-                        const [yy, mm, dd] = entry.isoDate.split('-').map(Number);
-                        const entryNorm = new Date(yy, mm - 1, dd).getTime();
-                        let isDone = false;
-
-                        if (entryNorm < todayNorm) {
-                            isDone = true;
-                        } else if (entryNorm === todayNorm) {
-                            const dt = getDutyConfigForRotation(entry.normalized, rIdx);
-                            const startMins = parseHHMMToMinutes(dt.start);
-                            const endMins = parseHHMMToMinutes(dt.end);
-                            isDone = endMins <= startMins ? (nowMins >= endMins && nowMins < startMins) : (nowMins >= endMins);
-                        }
-
-                        if (isDone) {
-                            const hrs = getDutyConfigForRotation(entry.normalized, rIdx).hours;
-                            completedHrs += hrs;
-                            completedShiftsCount += 1;
-                            rotCompletedMap[rIdx].hours += hrs;
-                            rotCompletedMap[rIdx].shifts += 1;
-                        }
-                    });
-                } else {
-                    const rObj = appState.monthlyArchive[rIdx];
-                    if (rObj && rObj.shifts > 0 && rIdx < curRotIdx) {
-                        const rHrs = calcRotationHours(rObj, rIdx);
-                        completedHrs += rHrs;
-                        completedShiftsCount += rObj.shifts;
-                        rotCompletedMap[rIdx].hours += rHrs;
-                        rotCompletedMap[rIdx].shifts += rObj.shifts;
-                    }
-                }
+        function getFlexSelectedRotationIndex() {
+            if (typeof appState.selectedFlexRotationIdx === 'number' && appState.selectedFlexRotationIdx >= 0 && appState.selectedFlexRotationIdx < TOTAL_ROTATIONS) {
+                return appState.selectedFlexRotationIdx;
             }
-
-            return { completedHours: +completedHrs.toFixed(1), completedShiftsCount, rotCompletedMap };
+            return findRotationIndexForDate(new Date());
         }
 
         function onFlexRotationDropdownChange(val) {
-            appState.selectedFlexRotationIdx = parseInt(val, 10);
+            appState.selectedFlexRotationIdx = Math.max(0, Math.min(TOTAL_ROTATIONS - 1, parseInt(val, 10) || 0));
             saveState();
-            renderArchiveTab();
+            syncFlexShiftInputsFromState();
         }
 
-        function updateMonthlyShiftConfig(code, field, rawVal) {
+        function syncFlexShiftInputsFromState() {
             ensureRotationConfigsInitialized();
-            const selEl = document.getElementById('flex-month-selector');
-            const rIdx = selEl ? parseInt(selEl.value, 10) : (appState.selectedFlexRotationIdx ?? findRotationIndexForDate(new Date()));
-            appState.selectedFlexRotationIdx = rIdx;
-            const cfg = appState.rotationShiftConfigs[rIdx][code];
-            if (!cfg) return;
+            const rIdx = getFlexSelectedRotationIndex();
+            const sel = document.getElementById('flex-month-selector');
+            if (sel) sel.value = String(rIdx);
+            const rCfg = appState.rotationShiftConfigs[rIdx];
+            ['D', 'E', 'N'].forEach(code => {
+                const startEl = document.getElementById(`start-${code}`);
+                const hoursEl = document.getElementById(`hours-${code}`);
+                const rangeEl = document.getElementById(`duty-range-${code}`);
+                const cObj = rCfg[code] || { start: '07:00', end: '15:00', hours: 8 };
+                const hrs = +(cObj.hours || 8);
+                const endStr = computeEndTimeFromStartAndHours(cObj.start || '07:00', hrs);
+                if (startEl) startEl.value = cObj.start || '07:00';
+                if (hoursEl) hoursEl.value = hrs;
+                if (rangeEl) rangeEl.textContent = `${cObj.start || '07:00'} - ${endStr} (${hrs}س)`;
+            });
+        }
 
-            if (field === 'hours') {
-                const numHrs = Math.max(1, Math.min(24, parseFloat(rawVal) || 8));
-                cfg.hours = numHrs;
-                cfg.end = computeEndTimeFromStartAndHours(cfg.start || '07:00', numHrs);
-                if (rIdx === findRotationIndexForDate(new Date())) { appState.shiftHours[code] = numHrs; appState.dutyTimes[code].hours = numHrs; appState.dutyTimes[code].end = cfg.end; }
-            } else if (field === 'start') {
-                const startVal = rawVal || '07:00';
-                cfg.start = startVal;
-                cfg.end = computeEndTimeFromStartAndHours(startVal, cfg.hours || 8);
-                if (rIdx === findRotationIndexForDate(new Date())) { appState.dutyTimes[code].start = startVal; appState.dutyTimes[code].end = cfg.end; }
+        function updateMonthlyShiftConfig(code, field, val) {
+            ensureRotationConfigsInitialized();
+            const rIdx = getFlexSelectedRotationIndex();
+            const rCfg = appState.rotationShiftConfigs[rIdx];
+            if (!rCfg[code]) rCfg[code] = { start: '07:00', end: '15:00', hours: 8, label: code };
+            if (field === 'start') rCfg[code].start = val || '07:00';
+            else if (field === 'hours') rCfg[code].hours = Math.max(1, Math.min(24, parseFloat(val) || 8));
+            rCfg[code].end = computeEndTimeFromStartAndHours(rCfg[code].start, rCfg[code].hours);
+
+            if (rIdx === findRotationIndexForDate(new Date())) {
+                appState.dutyTimes[code].start = rCfg[code].start;
+                appState.dutyTimes[code].end = rCfg[code].end;
+                appState.dutyTimes[code].hours = rCfg[code].hours;
+                appState.shiftHours[code] = rCfg[code].hours;
             }
-            saveState(); updateHUD(); renderArchiveTab(); renderRadarTab(); renderHomeLauncher();
+            saveState(); syncFlexShiftInputsFromState(); updateHUD(); renderArchiveTab(); renderRadarTab();
         }
 
         function applyCurrentRotationProfileToAllRotations() {
             ensureRotationConfigsInitialized();
-            const selEl = document.getElementById('flex-month-selector');
-            const sourceRIdx = selEl ? parseInt(selEl.value, 10) : (appState.selectedFlexRotationIdx ?? findRotationIndexForDate(new Date()));
-            const sourceProfile = JSON.parse(JSON.stringify(appState.rotationShiftConfigs[sourceRIdx]));
-            for (let r = 0; r < TOTAL_ROTATIONS; r++) appState.rotationShiftConfigs[r] = JSON.parse(JSON.stringify(sourceProfile));
-            appState.shiftHours = { D: sourceProfile.D.hours, E: sourceProfile.E.hours, N: sourceProfile.N.hours };
-            appState.dutyTimes = { D: { ...sourceProfile.D }, E: { ...sourceProfile.E }, N: { ...sourceProfile.N } };
-            saveState(); updateHUD(); renderArchiveTab(); renderRadarTab(); renderHomeLauncher();
-            showToast(`تم تعميم إعدادات ${getRotationLabelAr(sourceRIdx)} على جميع الروتيشنات (١–١٣)`, 'success');
+            const rIdx = getFlexSelectedRotationIndex();
+            const src = JSON.parse(JSON.stringify(appState.rotationShiftConfigs[rIdx]));
+            for (let r = 0; r < TOTAL_ROTATIONS; r++) appState.rotationShiftConfigs[r] = JSON.parse(JSON.stringify(src));
+            saveState(); updateHUD(); renderArchiveTab(); renderRadarTab();
+            showToast(`تم تعميم إعدادات ${getRotationLabelAr(rIdx)} على جميع الروتيشنات (١–١٣)`, 'success');
         }
 
         function renderArchiveTab() {
-            ensureRotationConfigsInitialized();
             ensureSchedulesAndRotationsInitialized();
-
-            const syncLabel = document.getElementById('archive-sync-date-label');
-            if (syncLabel) syncLabel.textContent = formatGregorianShortDate(new Date());
-
             const flexSel = document.getElementById('flex-month-selector');
-            const activeRIdx = typeof appState.selectedFlexRotationIdx === 'number' ? appState.selectedFlexRotationIdx : findRotationIndexForDate(new Date());
             if (flexSel) {
-                flexSel.innerHTML = Array.from({ length: TOTAL_ROTATIONS }, (_, idx) => `<option value="${idx}">${getRotationLabelAr(idx)} (${getRotationDateRangeLabel(idx)}) — ${getRotationTitle(idx)}</option>`).join('');
-                flexSel.value = activeRIdx;
+                flexSel.innerHTML = appState.monthlyArchive.map((m, idx) => `<option value="${idx}">${getRotationLabelAr(idx)} — ${getRotationTitle(idx)}</option>`).join('');
             }
+            syncFlexShiftInputsFromState();
 
-            const rCfg = appState.rotationShiftConfigs[activeRIdx];
-            ['D', 'E', 'N'].forEach(c => {
-                const item = rCfg[c];
-                const hInput = document.getElementById(`hours-${c}`);
-                const sInput = document.getElementById(`start-${c}`);
-                const rSpan = document.getElementById(`duty-range-${c}`);
-                if (hInput) hInput.value = item.hours;
-                if (sInput) sInput.value = item.start;
-                if (rSpan) rSpan.textContent = `${item.start}-${item.end} (${item.hours}س)`;
-            });
+            const syncLbl = document.getElementById('archive-sync-date-label');
+            if (syncLbl) syncLbl.textContent = `${formatGregorianShortDate(new Date())} • ${getAcademicYearLabel()}`;
 
-            let totalShifts = 0, totalHours = 0, totalPatients = 0, busiestRot = appState.monthlyArchive[0];
-            for (let rIdx = 0; rIdx < TOTAL_ROTATIONS; rIdx++) {
-                const m = appState.monthlyArchive[rIdx];
-                const hrs = calcRotationHours(m, rIdx);
-                totalShifts += m.shifts;
-                totalHours += hrs;
-                totalPatients += m.patients;
-                if (m.patients > busiestRot.patients || (m.patients === busiestRot.patients && m.shifts > busiestRot.shifts)) busiestRot = m;
-            }
-
-            const completedToDate = calcCompletedHoursUpToDate(new Date());
-            const avgPPH = totalHours ? (totalPatients / totalHours).toFixed(2) : '0.00';
+            const totalShifts = appState.monthlyArchive.reduce((a, b) => a + (b.shifts || 0), 0);
+            const totalHours = +appState.monthlyArchive.reduce((a, b) => a + getRotationHoursFromArchive(b), 0).toFixed(1);
+            const totalPatients = appState.monthlyArchive.reduce((a, b) => a + (b.patients || 0), 0);
+            const annualPph = totalHours > 0 ? (totalPatients / totalHours).toFixed(2) : '0.00';
 
             document.getElementById('annual-kpi-grid').innerHTML = `
-                <div class="bg-white dark:bg-night-900 p-4 rounded-2xl border border-slate-200 dark:border-night-800"><div class="text-xs text-slate-500">إجمالي الشفتات (١٣ روتيشن)</div><div class="text-2xl font-extrabold font-mono mt-1 text-teal-500">${totalShifts}</div></div>
-                <div class="bg-white dark:bg-night-900 p-4 rounded-2xl border border-slate-200 dark:border-night-800"><div class="text-xs text-slate-500">الساعات المنجزة حتى اليوم / الإجمالي</div><div class="text-xl font-extrabold font-mono mt-1 text-indigo-500">${completedToDate.completedHours}س <span class="text-xs text-slate-400">/ ${totalHours}س</span></div></div>
-                <div class="bg-white dark:bg-night-900 p-4 rounded-2xl border border-slate-200 dark:border-night-800"><div class="text-xs text-slate-500">حصاد المرضى السنوي</div><div class="text-2xl font-extrabold font-mono mt-1 text-emerald-500">${totalPatients}</div></div>
-                <div class="bg-white dark:bg-night-900 p-4 rounded-2xl border border-slate-200 dark:border-night-800"><div class="text-xs text-slate-500">متوسط PPH / الأكثر ازدحاماً</div><div class="text-lg font-extrabold font-mono mt-1">${avgPPH} • ${totalShifts ? busiestRot.name : 'لا يوجد'}</div></div>
+                <div class="bg-white dark:bg-night-900 rounded-2xl p-4 border border-slate-200 dark:border-night-800"><div class="text-xs text-slate-500">إجمالي المناوبات (١٣ روتيشن)</div><div class="text-2xl font-extrabold font-mono mt-1 text-teal-600 dark:text-teal-400">${totalShifts} شفت</div></div>
+                <div class="bg-white dark:bg-night-900 rounded-2xl p-4 border border-slate-200 dark:border-night-800"><div class="text-xs text-slate-500">إجمالي الساعات المنجزة</div><div class="text-2xl font-extrabold font-mono mt-1 text-indigo-600 dark:text-indigo-400">${totalHours} ساعة</div></div>
+                <div class="bg-white dark:bg-night-900 rounded-2xl p-4 border border-slate-200 dark:border-night-800"><div class="text-xs text-slate-500">إجمالي المرضى التراكمي</div><div class="text-2xl font-extrabold font-mono mt-1 text-emerald-600 dark:text-emerald-400">${totalPatients} مريض</div></div>
+                <div class="bg-white dark:bg-night-900 rounded-2xl p-4 border border-slate-200 dark:border-night-800"><div class="text-xs text-slate-500">متوسط الإنتاجية السنوي</div><div class="text-2xl font-extrabold font-mono mt-1 text-amber-600 dark:text-amber-400">PPH ${annualPph}</div></div>
             `;
 
-            const maxVal = Math.max(...appState.monthlyArchive.map((m, idx) => Math.max(m.patients, calcRotationHours(m, idx))), 1);
-            const chart = document.getElementById('annual-touch-chart');
-            const currentRIdx = findRotationIndexForDate(new Date());
+            const chartEl = document.getElementById('annual-touch-chart');
+            const maxShifts = Math.max(1, ...appState.monthlyArchive.map(m => m.shifts || 0));
+            const curCalRot = findRotationIndexForDate(new Date());
 
-            chart.innerHTML = Array.from({ length: TOTAL_ROTATIONS }, (_, rIdx) => {
-                const m = appState.monthlyArchive[rIdx];
-                const hrs = calcRotationHours(m, rIdx);
-                const metricVal = Math.max(m.patients, hrs);
-                const hPct = m.shifts > 0 || m.patients > 0 || hrs > 0 ? Math.max(14, Math.round((metricVal / maxVal) * 100)) : 6;
-                const isCurrentR = rIdx === currentRIdx;
+            chartEl.innerHTML = appState.monthlyArchive.map((m, idx) => {
+                const hPct = Math.max(8, Math.round(((m.shifts || 0) / maxShifts) * 100));
+                const rTitle = getRotationTitle(idx);
+                const isCur = idx === curCalRot;
                 return `
-                    <div data-rot-idx="${rIdx}" onmouseenter="inspectRotation(${rIdx})" onclick="inspectRotation(${rIdx})" class="chart-bar-col flex flex-col items-center justify-end h-full cursor-pointer group">
-                        <div class="w-full rounded-t-lg animate-bar-rise ${isCurrentR ? 'bg-gradient-to-t from-teal-500 to-cyan-300 ring-2 ring-teal-400/50' : 'bg-gradient-to-t from-teal-600/80 to-emerald-400/80'} group-hover:from-indigo-500 group-hover:to-teal-400 transition-all" style="height: ${hPct}%; animation-delay: ${rIdx * 35}ms"></div>
-                        <span class="font-mono text-[10px] font-bold mt-1.5 ${isCurrentR ? 'text-teal-500 font-extrabold' : 'text-slate-500 dark:text-slate-400'}">R${rIdx + 1}</span>
+                    <div data-month-idx="${idx}" onclick="selectScheduleRotation(${idx}); switchTab('parser');" onpointerenter="scrubMonth(${idx})" class="flex flex-col items-center h-full justify-end group cursor-pointer" title="${getRotationLabelAr(idx)}: ${rTitle}">
+                        <span class="text-[9px] font-mono font-bold mb-1 opacity-80 group-hover:opacity-100">${m.shifts || 0}</span>
+                        <div style="height: ${hPct}%" class="w-full rounded-t-lg ${isCur ? 'bg-gradient-to-t from-emerald-500 to-teal-300 ring-1 ring-teal-300' : 'bg-gradient-to-t from-teal-600 to-cyan-400'} group-hover:from-indigo-500 group-hover:to-purple-400 transition-all"></div>
+                        <span class="text-[9px] font-mono font-bold mt-1 ${isCur ? 'text-teal-500 font-extrabold' : 'text-slate-500 dark:text-slate-400'}">R${idx + 1}</span>
                     </div>
                 `;
             }).join('');
-
-            chart.ontouchmove = function(e) {
-                const touch = e.touches[0];
-                const el = document.elementFromPoint(touch.clientX, touch.clientY);
-                const col = el ? el.closest('.chart-bar-col') : null;
-                if (col && col.dataset.rotIdx) inspectRotation(parseInt(col.dataset.rotIdx, 10));
-            };
-
-            inspectRotation(currentRIdx);
 
             const selA = document.getElementById('compare-month-a');
             const selB = document.getElementById('compare-month-b');
-            const opts = Array.from({ length: TOTAL_ROTATIONS }, (_, idx) => `<option value="${idx}">${getRotationLabelAr(idx)} (${getRotationDateRangeLabel(idx)}) — ${getRotationTitle(idx)}</option>`).join('');
-            selA.innerHTML = opts;
-            selB.innerHTML = opts;
-            selA.value = currentRIdx;
-            selB.value = (currentRIdx + 12) % TOTAL_ROTATIONS;
+            if (selA.options.length === 0) {
+                appState.monthlyArchive.forEach((m, i) => {
+                    const label = `${getRotationLabelAr(i)} (${getRotationTitle(i)})`;
+                    selA.add(new Option(label, i));
+                    selB.add(new Option(label, i));
+                });
+                selA.value = String(curCalRot);
+                selB.value = String((curCalRot + 1) % TOTAL_ROTATIONS);
+            }
             renderMonthComparison();
         }
 
-        function inspectRotation(idx) {
+        function scrubMonth(idx) {
             const m = appState.monthlyArchive[idx];
             if (!m) return;
-            const hrs = calcRotationHours(m, idx);
-            const pph = hrs ? (m.patients / hrs).toFixed(2) : '0.00';
-            const rot = getRotationTitle(idx);
-            document.getElementById('scrub-month-name').textContent = `${getRotationLabelAr(idx)} (${getRotationDateRangeLabel(idx)}) — ${rot}`;
-            document.getElementById('scrub-month-details').textContent = `${m.shifts} شفت (D:${m.D} | E:${m.E} | N:${m.N}) • ${hrs} ساعة • ${m.patients} مريض • PPH ${pph}`;
+            const hrs = getRotationHoursFromArchive(m);
+            const pph = hrs > 0 ? ((m.patients || 0) / hrs).toFixed(2) : '0.00';
+            document.getElementById('scrub-month-name').textContent = `${getRotationLabelAr(idx)} • ${getRotationTitle(idx)} (${getRotationDateRangeLabel(idx)})`;
+            document.getElementById('scrub-month-details').textContent = `${m.shifts || 0} شفت • ${hrs} ساعة • ${m.patients || 0} مريض • PPH ${pph}`;
         }
 
         function renderMonthComparison() {
-            const idxA = parseInt(document.getElementById('compare-month-a').value, 10);
-            const idxB = parseInt(document.getElementById('compare-month-b').value, 10);
-            const mA = appState.monthlyArchive[idxA];
-            const mB = appState.monthlyArchive[idxB];
-            if (!mA || !mB) return;
-
-            const renderCard = (m, rIdx) => {
-                const hrs = calcRotationHours(m, rIdx);
-                const pph = hrs ? (m.patients / hrs).toFixed(2) : '0.00';
-                return `
-                    <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-night-800 border border-slate-200 dark:border-night-700 space-y-1">
-                        <div class="font-extrabold text-sm text-teal-600 dark:text-teal-400">${getRotationLabelAr(rIdx)} — <span class="text-xs text-indigo-600 dark:text-indigo-300">${getRotationTitle(rIdx)}</span></div>
-                        <div class="text-[11px] text-slate-400">${getRotationDateRangeLabel(rIdx)}</div>
-                        <div>عدد الشفتات: <strong>${m.shifts}</strong> (D:${m.D} | E:${m.E} | N:${m.N})</div>
-                        <div>إجمالي الساعات: <strong>${hrs} ساعة</strong></div>
-                        <div>عدد المرضى: <strong>${m.patients} مريض</strong> (PPH ${pph})</div>
-                    </div>
-                `;
-            };
-            document.getElementById('month-comparison-result').innerHTML = renderCard(mA, idxA) + renderCard(mB, idxB);
+            const idxA = parseInt(document.getElementById('compare-month-a').value, 10) || 0;
+            const idxB = parseInt(document.getElementById('compare-month-b').value, 10) || 1;
+            const a = appState.monthlyArchive[idxA], b = appState.monthlyArchive[idxB];
+            const hrsA = getRotationHoursFromArchive(a), hrsB = getRotationHoursFromArchive(b);
+            document.getElementById('month-comparison-result').innerHTML = [
+                { d: a, hrs: hrsA, idx: idxA },
+                { d: b, hrs: hrsB, idx: idxB }
+            ].map(item => `
+                <div class="p-3 rounded-xl bg-slate-50 dark:bg-night-800 border border-slate-200 dark:border-night-700 space-y-1">
+                    <div class="font-extrabold text-teal-600 dark:text-teal-400">${getRotationLabelAr(item.idx)} • ${getRotationTitle(item.idx)}</div>
+                    <div class="text-[10px] text-slate-400 font-mono">${getRotationDateRangeLabel(item.idx)}</div>
+                    <div>المناوبات: <strong class="font-mono">${item.d.shifts || 0}</strong> (D:${item.d.D || 0} / E:${item.d.E || 0} / N:${item.d.N || 0})</div>
+                    <div>الساعات: <strong class="font-mono">${item.hrs} س</strong></div>
+                    <div>المرضى: <strong class="font-mono">${item.d.patients || 0}</strong></div>
+                </div>
+            `).join('');
         }
 
         function archiveCurrentRotation() {
+            ensureSchedulesAndRotationsInitialized();
             const rIdx = findRotationIndexForDate(new Date());
-            const targetRot = appState.monthlyArchive[rIdx];
-            syncAllRotationsSchedulesToArchiveAuto(true);
-            targetRot.patients += appState.activeShift.patientsCount;
-            saveState(); renderArchiveTab(); renderHomeLauncher(); renderRadarTab();
-            showToast(`تم حفظ وإقفال سجل ${getRotationLabelAr(rIdx)}`, 'success');
+            const daysArr = getScheduleForRotation(rIdx);
+            let dCnt = 0, eCnt = 0, nCnt = 0;
+            daysArr.forEach(d => {
+                if (d.normalized === 'D') dCnt++;
+                else if (d.normalized === 'E') eCnt++;
+                else if (d.normalized === 'N') nCnt++;
+            });
+            const totalShifts = dCnt + eCnt + nCnt;
+            const target = appState.monthlyArchive[rIdx];
+            if (target) {
+                target.shifts = totalShifts;
+                target.D = dCnt;
+                target.E = eCnt;
+                target.N = nCnt;
+                target.patients = (target.patients || 0) + (appState.activeShift.patientsCount || 0);
+                target.autoSyncedFromSchedule = true;
+            }
+            saveState(); renderArchiveTab(); renderRadarTab();
+            showToast(`تم حفظ وإقفال بيانات ${getRotationLabelAr(rIdx)} (${getRotationTitle(rIdx)})`, 'success');
         }
 
-        // --- PRINTABLE / PDF REPORT STUDIO ---
-        function buildPrintableReportHTML(printDate = new Date()) {
-            ensureRotationConfigsInitialized();
+        // --- PRINTABLE REPORT STUDIO ---
+        function buildComprehensiveReportHTML(isStandaloneExport = false) {
             ensureSchedulesAndRotationsInitialized();
+            const now = new Date();
+            const curRotIdx = findRotationIndexForDate(now);
+            const totalShifts = appState.monthlyArchive.reduce((a, b) => a + (b.shifts || 0), 0);
+            const totalHours = +appState.monthlyArchive.reduce((a, b) => a + getRotationHoursFromArchive(b), 0).toFixed(1);
+            const totalPatients = appState.monthlyArchive.reduce((a, b) => a + (b.patients || 0), 0);
+            const annualPph = totalHours > 0 ? (totalPatients / totalHours).toFixed(2) : '0.00';
 
-            const printDateStr = `${formatGregorianFullDate(printDate)} — ${printDate.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`;
-            const completedSummary = calcCompletedHoursUpToDate(printDate);
-
-            let annualTotalShifts = 0, annualTotalPlannedHours = 0, annualTotalPatients = 0;
-
-            const enrichedRotations = Array.from({ length: TOTAL_ROTATIONS }, (_, rIdx) => {
-                const m = appState.monthlyArchive[rIdx];
-                const rotLabel = getRotationLabelAr(rIdx);
-                const rotTitle = getRotationTitle(rIdx);
-                const spanDates = getRotationDateRangeLabel(rIdx, printDate);
-                const plannedHours = calcRotationHours(m, rIdx);
-                const completedInfo = completedSummary.rotCompletedMap[rIdx] || { hours: 0, shifts: 0 };
-                const completedHours = +Math.min(plannedHours, completedInfo.hours).toFixed(1);
-                const completionPct = plannedHours > 0 ? Math.min(100, Math.round((completedHours / plannedHours) * 100)) : 0;
-                const pph = plannedHours > 0 ? +(m.patients / plannedHours).toFixed(2) : 0;
-
-                annualTotalShifts += m.shifts || 0;
-                annualTotalPlannedHours += plannedHours;
-                annualTotalPatients += m.patients || 0;
-
-                return { ...m, rotationIndex: rIdx, rotLabel, rotTitle, spanDates, plannedHours, completedHours, completionPct, pph };
-            });
-
-            const annualCompletionPct = annualTotalPlannedHours > 0 ? Math.min(100, Math.round((completedSummary.completedHours / annualTotalPlannedHours) * 100)) : 0;
-            const annualPPH = annualTotalPlannedHours > 0 ? (annualTotalPatients / annualTotalPlannedHours).toFixed(2) : '0.00';
-            const maxBarVal = Math.max(...enrichedRotations.map(x => Math.max(x.plannedHours, x.completedHours, x.patients)), 1);
-
-            const svgWidth = 910, svgHeight = 230, colStep = svgWidth / TOTAL_ROTATIONS;
-            const svgBars = enrichedRotations.map((m, i) => {
-                const xBase = i * colStep + 12;
-                const barW = Math.max(12, (colStep - 28) / 2);
-                const plannedH = Math.max(6, Math.round((m.plannedHours / maxBarVal) * 155));
-                const doneH = Math.max(4, Math.round((m.completedHours / maxBarVal) * 155));
-                const yPlanned = 175 - plannedH;
-                const yDone = 175 - doneH;
-
+            const rotationsRowsHtml = appState.monthlyArchive.map((m, idx) => {
+                const hrs = getRotationHoursFromArchive(m);
+                const rTitle = getRotationTitle(idx);
+                const rRange = getRotationDateRangeLabel(idx);
+                const isCur = idx === curRotIdx;
                 return `
-                    <g>
-                        <rect x="${xBase}" y="${yPlanned}" width="${barW}" height="${plannedH}" rx="4" fill="#cbd5e1"><animate attributeName="height" from="0" to="${plannedH}" dur="0.75s" fill="freeze" /><animate attributeName="y" from="175" to="${yPlanned}" dur="0.75s" fill="freeze" /></rect>
-                        <rect x="${xBase + barW + 2}" y="${yDone}" width="${barW}" height="${doneH}" rx="4" fill="#0d9488"><animate attributeName="height" from="0" to="${doneH}" dur="0.9s" fill="freeze" /><animate attributeName="y" from="175" to="${yDone}" dur="0.9s" fill="freeze" /></rect>
-                        <text x="${xBase + barW + 1}" y="195" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">R${i + 1}</text>
-                        <text x="${xBase + barW + 1}" y="211" text-anchor="middle" font-size="9" fill="#0f766e">${m.completedHours}/${m.plannedHours}س</text>
-                    </g>
+                    <tr class="${isCur ? 'bg-teal-50 font-bold' : idx % 2 === 1 ? 'bg-slate-50/70' : ''}">
+                        <td class="p-2.5 border border-slate-200 font-bold">${getRotationLabelAr(idx)} ${isCur ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-teal-600 text-white mr-1">الحالي</span>' : ''}</td>
+                        <td class="p-2.5 border border-slate-200 font-mono text-xs">${rRange}</td>
+                        <td class="p-2.5 border border-slate-200 font-semibold">${rTitle}</td>
+                        <td class="p-2.5 border border-slate-200 font-mono text-center">${m.shifts || 0}</td>
+                        <td class="p-2.5 border border-slate-200 font-mono text-center text-sky-700">${m.D || 0}</td>
+                        <td class="p-2.5 border border-slate-200 font-mono text-center text-amber-700">${m.E || 0}</td>
+                        <td class="p-2.5 border border-slate-200 font-mono text-center text-indigo-700">${m.N || 0}</td>
+                        <td class="p-2.5 border border-slate-200 font-mono text-center font-bold">${hrs} س</td>
+                        <td class="p-2.5 border border-slate-200 font-mono text-center font-bold text-emerald-700">${m.patients || 0}</td>
+                    </tr>
                 `;
             }).join('');
 
-            const allThirteenRotationCards = enrichedRotations.map((m) => `
-                <div class="print-avoid-break rounded-2xl border border-slate-200 bg-slate-50/80 p-4 space-y-2.5 animate-float-in">
-                    <div class="flex items-center justify-between border-b border-slate-200 pb-2">
-                        <div>
-                            <div class="text-sm font-extrabold text-slate-900">📡 ${m.rotLabel} — <span class="text-indigo-700">${m.rotTitle}</span></div>
-                            <div class="text-[11px] text-slate-500">${m.spanDates} • ورديات: D:${m.D} • E:${m.E} • N:${m.N} (إجمالي ${m.shifts} شفت)</div>
-                        </div>
-                        <span class="font-mono text-xs font-extrabold px-2.5 py-1 rounded-full bg-teal-600 text-white">${m.completionPct}% منجز</span>
-                    </div>
-                    <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden"><div class="h-full bg-gradient-to-l from-teal-600 to-emerald-400 rounded-full animate-bar-rise" style="width: ${m.completionPct}%"></div></div>
-                    <div class="grid grid-cols-3 gap-1.5 text-center text-[11px]">
-                        <div class="p-2 rounded-xl bg-white border border-slate-200"><div class="text-slate-400 font-bold">ساعات منجزة</div><div class="font-mono font-extrabold text-emerald-700 text-xs">${m.completedHours} س</div></div>
-                        <div class="p-2 rounded-xl bg-white border border-slate-200"><div class="text-slate-400 font-bold">إجمالي الروتيشن</div><div class="font-mono font-extrabold text-slate-800 text-xs">${m.plannedHours} س</div></div>
-                        <div class="p-2 rounded-xl bg-white border border-slate-200"><div class="text-slate-400 font-bold">المرضى / PPH</div><div class="font-mono font-extrabold text-indigo-700 text-xs">${m.patients} (${m.pph})</div></div>
-                    </div>
-                </div>
-            `).join('');
-
             return `
-                <div class="border-b-2 border-teal-600 pb-5 flex flex-wrap items-start justify-between gap-4 animate-float-in">
+                <div class="border-b-2 border-teal-600 pb-4 flex flex-wrap items-center justify-between gap-4 print-avoid-break">
                     <div>
-                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-50 text-teal-800 border border-teal-200 text-xs font-extrabold mb-2">
-                            <span>📊 تقرير السنة العملية (${getAcademicYearLabel(printDate)} • ١٣ روتيشن)</span>
+                        <div class="inline-block px-3 py-1 rounded-full bg-teal-600 text-white text-xs font-extrabold mb-1.5">
+                            تقرير السنة العملية السنوي — ١٣ روتيشن (١ أكتوبر – ٣٠ سبتمبر)
                         </div>
-                        <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900">تقرير أداء الورديات والروتيشنات (١–١٣) — د. ${appState.staffName}</h1>
-                        <p class="text-xs text-slate-600 mt-1">تاريخ ووقت إصدار التقرير وحساب الساعات المنجزة: <strong class="font-mono text-slate-900">${printDateStr}</strong></p>
+                        <h1 class="text-2xl font-extrabold text-slate-900">تقرير المناوبات والروتيشنات والإنتاجية — د. ${appState.staffName}</h1>
+                        <p class="text-xs text-slate-500 mt-1">السنة العملية: <strong>${getAcademicYearLabel(now)}</strong> • تاريخ إصدار التقرير: <strong>${formatGregorianFullDate(now)}</strong></p>
                     </div>
-                    <div class="text-left bg-slate-900 text-white rounded-2xl px-4 py-3">
-                        <div class="text-[11px] text-teal-300 font-bold">نسبة إنجاز الساعات حتى الآن</div>
-                        <div class="text-2xl font-extrabold font-mono">${annualCompletionPct}%</div>
-                        <div class="text-[11px] text-slate-300 font-mono">${completedSummary.completedHours} / ${annualTotalPlannedHours} ساعة</div>
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 print-avoid-break animate-float-in">
-                    <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200"><div class="text-xs font-bold text-emerald-800">الساعات المنجزة حتى تاريخ الطباعة</div><div class="text-2xl font-extrabold font-mono text-emerald-700 mt-1">${completedSummary.completedHours} ساعة</div><div class="text-[11px] text-emerald-700/80 mt-0.5">من أصل ${annualTotalPlannedHours} ساعة</div></div>
-                    <div class="p-4 rounded-2xl bg-teal-50 border border-teal-200"><div class="text-xs font-bold text-teal-800">إجمالي الشفتات</div><div class="text-2xl font-extrabold font-mono text-teal-700 mt-1">${annualTotalShifts} شفت</div><div class="text-[11px] text-teal-700/80 mt-0.5">منجز حتى الآن: ${completedSummary.completedShiftsCount}</div></div>
-                    <div class="p-4 rounded-2xl bg-indigo-50 border border-indigo-200"><div class="text-xs font-bold text-indigo-800">إجمالي المرضى</div><div class="text-2xl font-extrabold font-mono text-indigo-700 mt-1">${annualTotalPatients}</div><div class="text-[11px] text-indigo-700/80 mt-0.5">متوسط PPH ${annualPPH}</div></div>
-                    <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200"><div class="text-xs font-bold text-amber-800">الساعات المتبقية</div><div class="text-2xl font-extrabold font-mono text-amber-700 mt-1">${Math.max(0, +(annualTotalPlannedHours - completedSummary.completedHours).toFixed(1))} ساعة</div><div class="text-[11px] text-amber-700/80 mt-0.5">١٣ روتيشن (١ أكتوبر – ٣٠ سبتمبر)</div></div>
-                </div>
-
-                <div class="p-4 sm:p-5 rounded-2xl border border-slate-200 bg-slate-50/70 print-avoid-break animate-float-in">
-                    <h2 class="text-base font-extrabold text-slate-900 mb-3">📈 الرسم البياني المتحرك للساعات المنجزة مقابل إجمالي كل روتيشن (R1 – R13)</h2>
-                    <div class="w-full overflow-x-auto bg-white rounded-xl border border-slate-200 p-2">
-                        <svg viewBox="0 0 ${svgWidth} ${svgHeight}" class="w-full h-auto min-w-[640px]">
-                            <line x1="8" y1="175" x2="${svgWidth - 8}" y2="175" stroke="#94a3b8" stroke-width="1.5" />
-                            ${svgBars}
-                        </svg>
+                    <div class="text-left bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3">
+                        <div class="text-[11px] font-bold text-slate-500">الروتيشن النشط حالياً</div>
+                        <div class="text-sm font-extrabold text-teal-700">${getRotationLabelAr(curRotIdx)} • ${getRotationTitle(curRotIdx)}</div>
+                        <div class="text-[11px] font-mono text-slate-500 mt-0.5">${getRotationDateRangeLabel(curRotIdx, now)}</div>
                     </div>
                 </div>
 
-                <div class="print-avoid-break animate-float-in">
-                    <h2 class="text-base font-extrabold text-slate-900 mb-2.5">📋 جدول الروتيشنات (١ – ١٣) والملخص السنوي الكلي</h2>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 print-avoid-break">
+                    <div class="p-4 rounded-2xl bg-teal-50 border border-teal-200">
+                        <div class="text-xs font-bold text-teal-800">إجمالي المناوبات</div>
+                        <div class="text-2xl font-extrabold font-mono text-teal-900 mt-1">${totalShifts} شفت</div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-indigo-50 border border-indigo-200">
+                        <div class="text-xs font-bold text-indigo-800">إجمالي الساعات</div>
+                        <div class="text-2xl font-extrabold font-mono text-indigo-900 mt-1">${totalHours} ساعة</div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200">
+                        <div class="text-xs font-bold text-emerald-800">إجمالي المرضى</div>
+                        <div class="text-2xl font-extrabold font-mono text-emerald-900 mt-1">${totalPatients} مريض</div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200">
+                        <div class="text-xs font-bold text-amber-800">متوسط PPH السنوي</div>
+                        <div class="text-2xl font-extrabold font-mono text-amber-900 mt-1">PPH ${annualPph}</div>
+                    </div>
+                </div>
+
+                <div class="space-y-2.5 print-avoid-break">
+                    <h2 class="text-base font-extrabold text-slate-900">جدول تفصيل الروتيشنات الـ ١٣ (١ أكتوبر – ٣٠ سبتمبر)</h2>
                     <div class="overflow-x-auto rounded-2xl border border-slate-200">
-                        <table class="w-full text-right border-collapse text-xs">
+                        <table class="w-full text-xs border-collapse text-right">
                             <thead>
                                 <tr class="bg-slate-900 text-white">
-                                    <th class="p-2.5 font-extrabold">الروتيشن</th>
-                                    <th class="p-2.5 font-extrabold">الفترة الزمنية</th>
-                                    <th class="p-2.5 font-extrabold">مسمّى الروتيشن</th>
-                                    <th class="p-2.5 font-extrabold">الشفتات (D/E/N)</th>
-                                    <th class="p-2.5 font-extrabold">ساعات منجزة</th>
-                                    <th class="p-2.5 font-extrabold">إجمالي الساعات</th>
-                                    <th class="p-2.5 font-extrabold">المرضى / PPH</th>
+                                    <th class="p-2.5 border border-slate-700">الروتيشن</th>
+                                    <th class="p-2.5 border border-slate-700">الفترة الزمنية</th>
+                                    <th class="p-2.5 border border-slate-700">مسمّى الروتيشن / القسم</th>
+                                    <th class="p-2.5 border border-slate-700 text-center">المناوبات</th>
+                                    <th class="p-2.5 border border-slate-700 text-center">صباحي (D)</th>
+                                    <th class="p-2.5 border border-slate-700 text-center">مسائي (E)</th>
+                                    <th class="p-2.5 border border-slate-700 text-center">ليلي (N)</th>
+                                    <th class="p-2.5 border border-slate-700 text-center">الساعات</th>
+                                    <th class="p-2.5 border border-slate-700 text-center">المرضى</th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-slate-200">
-                                ${enrichedRotations.map((m, i) => `
-                                    <tr class="${i % 2 === 0 ? 'bg-white' : 'bg-slate-50/70'}">
-                                        <td class="p-2.5 font-extrabold text-slate-900">${m.rotLabel}</td>
-                                        <td class="p-2.5 font-mono text-slate-600">${m.spanDates}</td>
-                                        <td class="p-2.5 font-bold text-indigo-700">${m.rotTitle}</td>
-                                        <td class="p-2.5 font-mono">${m.shifts} <span class="text-slate-400">(${m.D}/${m.E}/${m.N})</span></td>
-                                        <td class="p-2.5 font-mono font-extrabold text-emerald-700">${m.completedHours} س</td>
-                                        <td class="p-2.5 font-mono font-bold text-slate-800">${m.plannedHours} س</td>
-                                        <td class="p-2.5 font-mono">${m.patients} <span class="text-indigo-700 font-bold">(PPH ${m.pph})</span></td>
-                                    </tr>
-                                `).join('')}
-                            </tbody>
+                            <tbody>${rotationsRowsHtml}</tbody>
                         </table>
                     </div>
-                </div>
-
-                <div class="print-page-break pt-2 space-y-4">
-                    <h2 class="text-lg font-extrabold text-slate-900 border-b border-slate-200 pb-2.5">📡 رادارات جميع الروتيشنات (الروتيشن ١ – الروتيشن ١٣)</h2>
-                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">${allThirteenRotationCards}</div>
                 </div>
             `;
         }
@@ -3778,97 +3798,97 @@
             const content = document.getElementById('print-report-content');
             const meta = document.getElementById('report-toolbar-meta');
             if (!overlay || !content) return;
-            const now = new Date();
-            content.innerHTML = buildPrintableReportHTML(now);
-            if (meta) meta.textContent = `د. ${appState.staffName} • ${formatGregorianShortDate(now)}`;
+            content.innerHTML = buildComprehensiveReportHTML(false);
+            if (meta) meta.textContent = `د. ${appState.staffName} • ${getAcademicYearLabel()} • جاهز للطباعة أو حفظ PDF`;
             overlay.classList.remove('hidden');
-            document.body.style.overflow = 'hidden';
         }
 
         function closePrintablePDFStudio() {
             const overlay = document.getElementById('print-report-overlay');
             if (overlay) overlay.classList.add('hidden');
-            document.body.style.overflow = '';
         }
 
         function downloadStandalonePDFReportHTML() {
-            const now = new Date();
-            const reportBody = buildPrintableReportHTML(now);
-            const fullHtml = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>تقرير الروتيشنات - ${appState.staffName}</title><script src="https://cdn.tailwindcss.com"><\/script><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet"><style>body{font-family:'Cairo',sans-serif;background:#f8fafc;color:#0f172a}@keyframes barRise{0%{transform:scaleY(.05);opacity:.35}100%{transform:scaleY(1);opacity:1}}.animate-bar-rise{transform-origin:bottom;animation:barRise .75s cubic-bezier(.22,1,.36,1) both}@keyframes floatInUp{0%{opacity:0;transform:translateY(12px)}100%{opacity:1;transform:translateY(0)}}.animate-float-in{animation:floatInUp .55s cubic-bezier(.22,1,.36,1) both}@media print{.no-print{display:none!important}.print-page-break{page-break-before:always;break-before:page}}</style></head><body class="p-4 sm:p-8"><div class="max-w-6xl mx-auto bg-white rounded-3xl shadow-lg border border-slate-200 p-5 sm:p-8 space-y-6">${reportBody}</div></body></html>`;
-            const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8;' });
+            const bodyHtml = buildComprehensiveReportHTML(true);
+            const fullDoc = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>تقرير المناوبات والروتيشنات — د. ${appState.staffName}</title><script src="https://cdn.tailwindcss.com"></script><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet"><style>body{font-family:'Cairo',sans-serif;background:#f8fafc;color:#0f172a;padding:24px;}@media print{.no-print{display:none!important;}body{background:#fff;padding:0;}}</style></head><body><div class="max-w-5xl mx-auto bg-white p-6 sm:p-8 rounded-3xl shadow border border-slate-200 space-y-6"><div class="no-print flex justify-end mb-2"><button onclick="window.print()" style="background:#0d9488;color:#fff;font-weight:800;padding:10px 20px;border-radius:12px;border:none;cursor:pointer;">🖨️ طباعة أو حفظ كملف PDF</button></div>${bodyHtml}</div></body></html>`;
+            const blob = new Blob([fullDoc], { type: 'text/html;charset=utf-8' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `Rotations_1_to_13_Report_${appState.staffName.replace(/\s+/g, '_')}.html`;
-            document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+            a.download = `Smart-Shift-13-Rotations-Report-${appState.staffName}.html`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('تم تنزيل ملف التقرير — يمكنك فتحه وحفظه كـ PDF بسهولة', 'success');
         }
 
-        // --- WRAP-UP & UTILITIES ---
+        // --- SHIFT WRAP-UP ---
         function openWrapUpModal() {
-            const code = appState.activeShift.code || 'N';
-            const dt = code === 'OFF' ? { label: 'يوم راحة (OFF)' } : getDutyConfigForRotation(code, findRotationIndexForDate(new Date()));
-            openModal(`ملخص إغلاق الوردية (${dt.label})`, `
-                <div class="space-y-3">
-                    <div class="flex items-center justify-between p-3 rounded-xl bg-slate-100 dark:bg-night-800">
-                        <span class="font-bold">تأكيد عدد مرضى الشفت النهائي:</span>
-                        <div class="flex items-center gap-2">
-                            <button onclick="adjustPatientCount(-1); document.getElementById('wrap-count').textContent=appState.activeShift.patientsCount" class="w-8 h-8 rounded-lg bg-white dark:bg-night-900 font-bold">-</button>
-                            <span id="wrap-count" class="font-mono text-lg font-extrabold">${appState.activeShift.patientsCount}</span>
-                            <button onclick="adjustPatientCount(1); document.getElementById('wrap-count').textContent=appState.activeShift.patientsCount" class="w-8 h-8 rounded-lg bg-teal-600 text-white font-bold">+</button>
-                        </div>
-                    </div>
-                    <button onclick="finalizeShiftWrapUp()" class="w-full py-2.5 rounded-xl bg-indigo-600 text-white font-extrabold">اعتماد وحفظ الشفت</button>
-                </div>
-            `);
+            const { dt, elapsedHours, isOffDay } = getActiveDutyTiming();
+            const pph = (appState.activeShift.patientsCount / elapsedHours).toFixed(2);
+            const curRotIdx = findRotationIndexForDate(new Date());
+            openModal('إغلاق الوردية والملخص النهائي', `<div class="space-y-3"><div class="p-3.5 rounded-2xl bg-slate-100 dark:bg-night-800 space-y-1.5"><div class="font-extrabold text-teal-600 dark:text-teal-400">${isOffDay ? 'أوف داي (OFF)' : dt.label} • ${getRotationLabelAr(curRotIdx)} (${getRotationTitle(curRotIdx)})</div><div>إجمالي المرضى: <strong class="font-mono">${appState.activeShift.patientsCount}</strong> • الإنتاجية: <strong class="font-mono">PPH ${pph}</strong></div><div>إجراءات الشفت: <strong class="font-mono">${appState.shiftProcedures.length}</strong> • الترطيب: <strong class="font-mono">${appState.hydration.cups}/${appState.hydration.targetCups}</strong> أكواب</div></div><button onclick="finalizeWrapUp()" class="w-full py-2.5 rounded-xl bg-indigo-600 text-white font-extrabold">ترحيل المرضى للأرشيف وتصفير الشفت</button></div>`);
         }
 
-        function finalizeShiftWrapUp() {
-            const rIdx = findRotationIndexForDate(new Date());
-            const currentR = appState.monthlyArchive[rIdx];
-            currentR.patients += appState.activeShift.patientsCount;
-            if (!currentR.autoSyncedFromSchedule && ['D', 'E', 'N'].includes(appState.activeShift.code)) {
-                currentR.shifts += 1;
-                currentR[appState.activeShift.code] = (currentR[appState.activeShift.code] || 0) + 1;
-            }
+        function finalizeWrapUp() {
+            const curRotIdx = findRotationIndexForDate(new Date());
+            if (appState.monthlyArchive[curRotIdx]) appState.monthlyArchive[curRotIdx].patients += appState.activeShift.patientsCount;
             appState.activeShift.patientsCount = 0;
             appState.shiftProcedures = [];
-            saveState(); closeModal(); updateHUD(); renderProceduresTab(); renderArchiveTab(); renderHomeLauncher(); renderRadarTab();
-            showToast(`تم حفظ حصيلة الوردية لـ ${getRotationLabelAr(rIdx)}`, 'success');
+            saveState(); closeModal(); updateHUD(); renderProceduresTab(); renderArchiveTab(); renderRadarTab();
+            showToast('تم ترحيل بيانات الوردية وحفظها محلياً ومزامنتها سحابياً', 'success');
         }
 
+        // --- MODAL, TOAST & INIT ---
         function openModal(title, htmlBody) { document.getElementById('modal-title').textContent = title; document.getElementById('modal-body').innerHTML = htmlBody; document.getElementById('app-modal').classList.remove('hidden'); }
         function closeModal() { document.getElementById('app-modal').classList.add('hidden'); }
-
         function showToast(msg, type = 'info') {
-            const container = document.getElementById('toast-container');
-            const el = document.createElement('div');
-            const bg = type === 'success' ? 'bg-emerald-600' : type === 'warning' ? 'bg-amber-600' : 'bg-slate-800';
-            el.className = `${bg} text-white px-4 py-2.5 rounded-xl shadow-lg text-xs font-bold transition-all`;
-            el.textContent = msg;
-            container.appendChild(el);
-            setTimeout(() => el.remove(), 3500);
+            const colors = { success: 'bg-emerald-600 text-white', warning: 'bg-amber-500 text-slate-950', info: 'bg-slate-900 text-white border border-slate-700' };
+            const toast = document.createElement('div');
+            toast.className = `px-4 py-2.5 rounded-xl text-xs font-extrabold shadow-xl ${colors[type] || colors.info}`;
+            toast.textContent = msg;
+            document.getElementById('toast-container').appendChild(toast);
+            setTimeout(() => toast.remove(), 3200);
         }
+        function copyToClipboard(text) { navigator.clipboard?.writeText(text).catch(() => {}); }
 
-        function copyToClipboard(text) {
-            const ta = document.createElement('textarea');
-            ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
-        }
-
-        // --- INITIALIZE ---
-        window.onload = function() {
+        function initApp() {
             ensureSchedulesAndRotationsInitialized();
             ensureRotationConfigsInitialized();
+            persistLocalSnapshot(appState);
+
             initEmbeddedPWA();
-            syncAllRotationsSchedulesToArchiveAuto(true);
-            document.getElementById('header-today-date').textContent = formatGregorianFullDate(new Date());
             applyAdaptiveTheme();
+            document.getElementById('header-today-date').textContent = formatGregorianFullDate(new Date());
+
+            if (!appState.activeShift.manualOverride) {
+                appState.activeShift.code = detectRealTimeActiveShiftFromSchedule().code;
+            }
+
             checkShiftAutoSaveAndResetCycle();
-            setInterval(() => { updateHUD(); applyAdaptiveTheme(); renderHomeLauncher(); renderRadarTab(); }, 15000);
-            setInterval(checkShiftAutoSaveAndResetCycle, 60000);
-            updateHUD(); renderHomeLauncher(); renderRadarTab(); renderTodayTab(); renderBedsGrid(); renderProceduresTab(); renderArchiveTab();
+            updateHUD();
+            renderHomeLauncher();
+            renderRadarTab();
+            renderTodayTab();
+            renderBedsGrid();
+            renderProceduresTab();
+            renderParserTab();
+            renderArchiveTab();
             switchTab('home');
             initWelcomeSplash();
-        };
+
+            setInterval(() => {
+                document.getElementById('header-today-date').textContent = formatGregorianFullDate(new Date());
+                if (!appState.activeShift.manualOverride) {
+                    appState.activeShift.code = detectRealTimeActiveShiftFromSchedule().code;
+                }
+                checkShiftAutoSaveAndResetCycle();
+                applyAdaptiveTheme();
+                updateHUD();
+                renderRadarTab();
+            }, 30000);
+        }
+
+        window.addEventListener('DOMContentLoaded', initApp);
     </script>
 </body>
 </html>

@@ -31,7 +31,7 @@ function LiveShiftCard({ state, setState, now, live, navigate, showToast, openSh
 
   if (!live) {
     return (
-      <div className="panel panel-pad xl:col-span-7 flex flex-col items-center justify-center min-h-[330px] text-center">
+      <div className="panel panel-pad md:col-span-7 flex flex-col items-center justify-center min-h-[330px] text-center">
         <span className="icon-box icon-box-lg mb-4"><Icon name="CalendarOff" size={23} /></span>
         <h3 className="font-display text-lg font-semibold">لا توجد ورديات قادمة</h3>
         <p className="text-[12.5px] muted mt-2 max-w-[36ch] leading-relaxed">لم نجد أي شفت غير يوم راحة في الجدول الحالي. يمكنك تعديل الجدول أو استيراد جدول جديد.</p>
@@ -43,7 +43,7 @@ function LiveShiftCard({ state, setState, now, live, navigate, showToast, openSh
   }
 
   return (
-    <div className="panel live-card panel-pad xl:col-span-7 anim" style={{ "--shift": meta.color }}>
+    <div className="panel live-card panel-pad md:col-span-7 anim" style={{ "--shift": meta.color }}>
       <div className="relative z-10">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -161,7 +161,7 @@ function RotationRadar({ state, now, rotation, navigate, openRotationModal }) {
   const todayKey = keyOf(now);
 
   return (
-    <div className="panel panel-pad xl:col-span-5 flex flex-col">
+    <div className="panel panel-pad md:col-span-5 flex flex-col">
       <SectionHead
         icon="Radar"
         title="رادار الروتيشن"
@@ -284,7 +284,7 @@ function HydrationCard({ state, setState, now, active, showToast }) {
   };
 
   return (
-    <div className="panel panel-pad flex flex-col">
+    <div className="panel panel-pad md:col-span-6 lg:col-span-4 flex flex-col">
       <SectionHead
         icon="GlassWater"
         title="الترطيب والكافيين"
@@ -379,7 +379,7 @@ function FamilyCard({ state, setState, now, showToast }) {
   };
 
   return (
-    <div className="panel panel-pad flex flex-col">
+    <div className="panel panel-pad md:col-span-6 lg:col-span-4 flex flex-col">
       <SectionHead
         icon="HeartHandshake"
         title="منسّق الأسرة والمنزل"
@@ -452,7 +452,7 @@ function BriefingCard({ state, now, active, rotation, showToast }) {
   const text = `إحاطة ${state.doctor.name} — ${arabicDate(keyOf(now))}\n${items.map((i) => `• ${i.text}`).join("\n")}`;
 
   return (
-    <div className="panel panel-pad flex flex-col overflow-hidden relative">
+    <div className="panel panel-pad md:col-span-12 lg:col-span-4 flex flex-col overflow-hidden relative">
       <div className="absolute inset-x-0 top-0 h-28 pointer-events-none" style={{ background: "radial-gradient(80% 100% at 85% 0%, var(--accent-soft), transparent)" }} />
       <div className="relative">
         <SectionHead icon="Sparkles" title="الإحاطة الذكية" subtitle="ملخّصك قبل الشفت" action={<span className="inline-flex items-center gap-1 text-[9.5px] muted"><span className="dot-live" /> الآن</span>} />
@@ -503,7 +503,7 @@ function TodayPage({ state, setState, now, live, navigate, showToast, openShiftM
             <span>{timeLabel(now)}</span>
           </div>
           <h1 className="display-title text-[27px] sm:text-[34px] leading-tight mt-2">
-            {greetingFor(now)}، <span style={{ color: "var(--accent)" }}>{firstName}</span>
+            {greetingFor(now, live)}، <span style={{ color: "var(--accent)" }}>{firstName}</span>
           </h1>
           <p className="text-[12.5px] sm:text-[13px] muted mt-2 max-w-[58ch] leading-relaxed">
             {live?.active
@@ -530,7 +530,7 @@ function TodayPage({ state, setState, now, live, navigate, showToast, openShiftM
         </div>
       </section>
 
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 mt-5">
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-4 mt-5">
         <LiveShiftCard state={state} setState={setState} now={now} live={live} navigate={navigate} showToast={showToast} openShiftModal={openShiftModal} openHandover={openHandover} />
         <RotationRadar state={state} now={now} rotation={rotation} navigate={navigate} openRotationModal={openRotationModal} />
         <HydrationCard state={state} setState={setState} now={now} active={live} showToast={showToast} />

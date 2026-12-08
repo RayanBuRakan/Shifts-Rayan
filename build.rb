@@ -11,6 +11,15 @@ html = template.sub("/*__APP_SOURCE__*/", source)
 File.write(File.join(root, "index.html"), html)
 puts "Built index.html from #{files.length} source files (#{html.bytesize} bytes)"
 
-# Keep the single-file build in sync automatically.
+# Keep the single-file build in sync automatically, and make index.html
+# self-contained too so opening it anywhere (even alone) always works.
 single = File.join(root, "build_single.rb")
-system(RbConfig.ruby, single) if File.exist?(single)
+if File.exist?(single)
+  ok = system(RbConfig.ruby, single)
+  single_html = File.join(root, "shiftsync-app.html")
+  if ok && File.exist?(single_html)
+    require "fileutils"
+    FileUtils.cp(single_html, File.join(root, "index.html"))
+    puts "index.html is now self-contained (works without the assets folder)"
+  end
+end

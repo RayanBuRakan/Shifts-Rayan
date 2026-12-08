@@ -5,7 +5,7 @@
 const { useState, useEffect, useMemo, useRef, useCallback } = React;
 
 const STORE_KEY = "shiftsync-doctor-v1";
-const APP_VERSION = 1;
+const APP_VERSION = 1.9;
 
 const MONTHS_AR = [
   "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
@@ -203,9 +203,18 @@ function formatHours(hours) {
   const v = Math.round((hours || 0) * 10) / 10;
   return Number.isInteger(v) ? String(v) : v.toFixed(1);
 }
-function greetingFor(now) {
+function greetingFor(now, live) {
   const h = now.getHours();
-  if (h < 5) return "طاب ليلك";
+  if (live && live.active) {
+    if (live.type === "N") return h < 5 ? "ليلة هادئة عليك" : "مساء المناوبة";
+    if (live.type === "E") return "مساء المناوبة";
+    if (live.type === "D") return h < 12 ? "صباح المناوبة" : "طاب يومك";
+  }
+  if (live && live.upcoming && !live.active) {
+    const hours = (live.start - now) / 3600000;
+    if (hours <= 3) return "استعد لشفتك";
+  }
+  if (h < 5) return "ليلة هادئة عليك";
   if (h < 12) return "صباح الخير";
   if (h < 17) return "طاب يومك";
   return "مساء الخير";
@@ -245,11 +254,26 @@ function rotationTimes(times) {
 
 function buildRotations(yearStart) {
   const start = parseKey(yearStart);
-  const [yearStartDate, yearEndDate] = yearRangeFromStart(yearStart);
-  const totalDays = daysBetweenInclusive(keyOf(yearStartDate), keyOf(yearEndDate));
+  const y = start.getFullYear();
+  const ny = y + 1;
+  const ranges = [
+    [new Date(y, 9, 1),  new Date(y, 9, 31)],
+    [new Date(y, 10, 1), new Date(y, 10, 28)],
+    [new Date(y, 10, 29),new Date(y, 11, 26)],
+    [new Date(y, 11, 27),new Date(ny, 0, 23)],
+    [new Date(ny, 0, 24),new Date(ny, 1, 20)],
+    [new Date(ny, 1, 21),new Date(ny, 2, 20)],
+    [new Date(ny, 2, 21),new Date(ny, 3, 17)],
+    [new Date(ny, 3, 18),new Date(ny, 4, 15)],
+    [new Date(ny, 4, 16),new Date(ny, 5, 12)],
+    [new Date(ny, 5, 13),new Date(ny, 6, 10)],
+    [new Date(ny, 6, 11),new Date(ny, 7, 7)],
+    [new Date(ny, 7, 8), new Date(ny, 8, 4)],
+    [new Date(ny, 8, 5), new Date(ny, 8, 30)]
+  ];
   return ROTATION_TEMPLATES.map((t, i) => {
-    const rStart = i === 12 ? addDays(start, 28 * i) : addDays(start, 28 * i);
-    const rEnd = i === 12 ? yearEndDate : addDays(rStart, 27);
+    const rStart = ranges[i][0];
+    const rEnd = ranges[i][1];
     return {
       id: `rot_${i + 1}`,
       index: i + 1,
@@ -269,57 +293,14 @@ function createInitialState(now = new Date()) {
   const yearStart = defaultAcademicStart(now);
   const rotations = buildRotations(yearStart);
   const todayKey = keyOf(now);
+  // نبدأ بجدول فارغ تمامًا: لا نولّد أي ورديات وهمية.
   const shifts = {};
   const dayStats = {};
-
-  rotations.forEach((rot, idx) => {
-    const pattern = SHIFT_PATTERNS[idx % SHIFT_PATTERNS.length];
-    const rotStart = parseKey(rot.start);
-    const count = daysBetweenInclusive(rot.start, rot.end);
-    for (let i = 0; i < count; i++) {
-      const dateKey = keyOf(addDays(rotStart, i));
-      const type = pattern[i % pattern.length];
-      const code = type !== "OFF" && idx === 1 && i % 9 === 3 ? "TL" : (type !== "OFF" && idx === 1 && i % 13 === 6 ? "T" : null);
-      shifts[dateKey] = { type, ...(code ? { code } : {}) };
-    }
-  });
-
-  // A meaningful demo for the current day within the active academic year.
-  if (shifts[todayKey] && todayKey >= rotations[0].start && todayKey <= rotations[12].end) {
-    const currentType = shifts[todayKey].type === "OFF" ? "E" : shifts[todayKey].type;
-    shifts[todayKey] = { type: currentType };
-  }
-
-  // Deterministic historical clinical activity.
-  const yearEndKey = rotations[12].end;
-  const docBase = { D: 17, E: 12, N: 9 };
-  rotations.forEach((rot) => {
-    let cursor = parseKey(rot.start);
-    const count = daysBetweenInclusive(rot.start, rot.end);
-    for (let i = 0; i < count; i++) {
-      const k = keyOf(addDays(cursor, i));
-      const type = shifts[k] ? shifts[k].type : "OFF";
-      if (k < todayKey && type !== "OFF") {
-        const base = docBase[type] || 10;
-        const patients = base + Math.floor(seeded(k, 2) * (type === "D" ? 10 : 7));
-        const procCount = Math.floor(seeded(k, 7) * 4);
-        const procedures = {};
-        for (let j = 0; j < procCount; j++) {
-          const proc = PROCEDURES[Math.floor(seeded(k + j, 11) * PROCEDURES.length)];
-          if (proc) procedures[proc.id] = (procedures[proc.id] || 0) + 1;
-        }
-        dayStats[k] = { patients, procedures };
-      }
-    }
-  });
-  if (shifts[todayKey] && shifts[todayKey].type !== "OFF") {
-    dayStats[todayKey] = { patients: 7, procedures: { suture: 1, ecg: 1 } };
-  }
 
   return {
     version: APP_VERSION,
     doctor: {
-      name: "د. أحمد السالم",
+      name: "د. ريان خان",
       specialty: "طبيب مقيم — الطب الباطني",
       hospital: "مستشفى النور التخصصي"
     },
@@ -372,7 +353,13 @@ function loadState() {
     if (!raw) return createInitialState();
     const parsed = JSON.parse(raw);
     if (!parsed || !parsed.version || !parsed.rotations || !parsed.shifts) return createInitialState();
-    return parsed;
+    // احتفظ فقط بالورديات الواقعة داخل تواريخ الروتيشنات (احذف أي يوم خارجها).
+    const ranges = (parsed.rotations || []).filter((r) => r && r.start && r.end);
+    const shifts = {};
+    Object.keys(parsed.shifts || {}).forEach((k) => {
+      if (ranges.some((r) => k >= r.start && k <= r.end)) shifts[k] = parsed.shifts[k];
+    });
+    return { ...parsed, shifts };
   } catch (e) {
     console.warn("Unable to load local state", e);
     return createInitialState();

@@ -93,7 +93,7 @@ function ReportsPage({ state, setState, now, showToast, saveNow }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2.5 mb-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 mb-4">
         <StatTile label="ساعات العمل" value={formatHours(annual.workedHours)} unit="ساعة" icon="Clock3" sub={`من ${formatHours(annual.plannedHours)} مخططة`} />
         <StatTile label="المرضى" value={annual.patients} unit="مريض" icon="Users" sub={`${annual.workedShifts} وردية فعلية`} />
         <StatTile label="متوسط PPH" value={annual.pph.toFixed(1)} unit="PPH" icon="Gauge" sub="مرضى / ساعة" />
@@ -102,8 +102,8 @@ function ReportsPage({ state, setState, now, showToast, saveNow }) {
         <StatTile label="روتيشن مكتمل" value={`${annual.completedRotations}/13`} icon="Trophy" sub={`${annual.perRotation.filter((r) => r.stats.completed > 0 && r.stats.completed < 100).length} قيد الإنجاز`} />
       </div>
 
-      <div className="grid xl:grid-cols-12 gap-4">
-        <div className="panel panel-pad xl:col-span-8 print-block">
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+        <div className="panel panel-pad min-w-0 md:col-span-7 lg:col-span-8 print-block">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <SectionHead icon="ChartNoAxesColumnIncreasing" title="مقارنة الروتيشنات" subtitle="اختر المؤشر واضغط أي عمود لعرض التفاصيل" />
             <div className="no-print">
@@ -175,7 +175,7 @@ function ReportsPage({ state, setState, now, showToast, saveNow }) {
           ) : null}
         </div>
 
-        <div className="panel panel-pad xl:col-span-4 print-block">
+        <div className="panel panel-pad min-w-0 md:col-span-5 lg:col-span-4 print-block">
           <SectionHead icon="PieChart" title="توزيع الإجراءات" subtitle={`${procTotals.total} إجراء هذا العام`} />
           <div className="flex justify-center mt-5">
             <div className="relative h-[150px] w-[150px] rounded-full" style={{ background: conicGradient(procTotals.sorted, procTotals.total) }}>

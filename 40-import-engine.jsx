@@ -12,6 +12,49 @@ const AR_MONTHS = {
   "مايو": 4, "ماي": 4, "يونيو": 5, "جوان": 5, "يوليو": 6, "جويليه": 6, "اغسطس": 7,
   "اوت": 7, "سبتمبر": 8, "اكتوبر": 9, "نوفمبر": 10, "ديسمبر": 11
 };
+// أسماء شهور مستخدمة في المشرق/العراق (بعد تطبيع الهمزات والتاء المربوطة).
+const MONTH_ALIASES = [
+  ["تشرين الاول", 9], ["تشرين الثاني", 10], ["كانون الاول", 11], ["كانون الثاني", 0],
+  ["شباط", 1], ["اذار", 2], ["نيسان", 3], ["ايار", 4], ["حزيران", 5],
+  ["تموز", 6], ["اب", 7], ["ايلول", 8]
+];
+const AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
+const FA_DIGITS = "۰۱۲۳۴۵۶۷۸۹";
+
+// بعض جداول المستشفيات تكتب الأرقام عربية/فارسية أو تصدّرها Excel مع
+// علامات اتجاه مخفية، فيفشل التعرف على الأيام وتُرتّب الورديات بالتسلسل.
+function normalizeDigits(value) {
+  return String(value == null ? "" : value).replace(/[٠-٩۰-۹]/g, (ch) => {
+    const i = AR_DIGITS.indexOf(ch);
+    if (i >= 0) return String(i);
+    const j = FA_DIGITS.indexOf(ch);
+    return j >= 0 ? String(j) : ch;
+  });
+}
+
+function cleanDateText(value) {
+  return normalizeDigits(value)
+    .replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "")
+    .replace(/\u00a0/g, " ")
+    .trim();
+}
+
+function monthFromText(text) {
+  const lower = normalizeArabic(text).toLowerCase();
+  if (!lower) return null;
+  for (const [name, idx] of Object.entries(AR_MONTHS)) {
+    if (lower.includes(name)) return idx;
+  }
+  for (const [name, idx] of MONTH_ALIASES) {
+    try {
+      if (new RegExp(`(^|[^\\u0621-\\u064a])${name}([^\\u0621-\\u064a]|$)`, "u").test(lower)) return idx;
+    } catch (e) { /* ignore malformed alias */ }
+  }
+  for (const [name, idx] of Object.entries(EN_MONTHS)) {
+    if (new RegExp(`(^|[^a-z])${name}([^a-z]|$)`, "i").test(lower)) return idx;
+  }
+  return null;
+}
 
 function cleanRows(rows) {
   if (!Array.isArray(rows)) return [];
@@ -168,16 +211,7 @@ function findMonthAnchor(rows, uptoRow, fallback) {
     for (let c = 0; c < rows[r].length; c++) {
       const cell = normalizeArabic(rows[r][c]);
       if (!cell) continue;
-      const lower = cell.toLowerCase();
-      let month = null;
-      for (const [key, idx] of Object.entries(AR_MONTHS)) {
-        if (cell.includes(key)) { month = idx; break; }
-      }
-      if (month === null) {
-        for (const [key, idx] of Object.entries(EN_MONTHS)) {
-          if (new RegExp(`(^|[^a-z])${key}([^a-z]|$)`).test(lower)) { month = idx; break; }
-        }
-      }
+      const month = monthFromText(rows[r][c]);
       if (month !== null) {
         const yearMatch = cell.match(/20\d{2}/);
         result = { year: yearMatch ? Number(yearMatch[0]) : fallback.year, month };
@@ -188,6 +222,18 @@ function findMonthAnchor(rows, uptoRow, fallback) {
   return result;
 }
 
+function detectDateOrder(cells) {
+  let dmy = 0, mdy = 0;
+  (cells || []).forEach((cell) => {
+    const m = cleanDateText(cell).match(/^(\d{1,2})[\/\-.](\d{1,2})(?:[\/\-.]\d{2,4})?$/);
+    if (!m) return;
+    const a = Number(m[1]), b = Number(m[2]);
+    if (a > 12 && b <= 12) dmy++;
+    else if (b > 12 && a <= 12) mdy++;
+  });
+  return mdy > dmy ? "mdy" : "dmy";
+}
+
 function excelSerialToDate(serial) {
   if (typeof serial !== "number" || !isFinite(serial) || serial < 20000 || serial > 80000) return null;
   const utcDays = Math.floor(serial - 25569);
@@ -196,7 +242,7 @@ function excelSerialToDate(serial) {
   return isNaN(d.getTime()) ? null : new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
 }
 
-function parseDateCell(value, anchor) {
+function parseDateCell(value, anchor, order) {
   if (value == null || value === "") return null;
   if (value instanceof Date && !isNaN(value.getTime())) return new Date(value.getFullYear(), value.getMonth(), value.getDate());
   if (typeof value === "number") {
@@ -205,7 +251,14 @@ function parseDateCell(value, anchor) {
     }
     return excelSerialToDate(value);
   }
-  const raw = String(value).trim();
+
+  const cleaned = cleanDateText(value);
+  if (!cleaned) return null;
+  // أزل الوقت إن وُجد: "29/11/2026 00:00:00" أو "2026-11-29T08:00" أو "8:30 م".
+  const raw = cleaned
+    .replace(/[Tt]\s*\d{1,2}:\d{2}(?::\d{2})?(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?$/, "")
+    .replace(/\s+\d{1,2}:\d{2}(?::\d{2})?\s*(?:am|pm|a\.m\.|p\.m\.)?$/i, "")
+    .trim();
   if (!raw || /^\d{1,2}:\d{2}/.test(raw)) return null;
 
   let m = raw.match(/^(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})$/);
@@ -215,15 +268,24 @@ function parseDateCell(value, anchor) {
   if (m) {
     let year = Number(m[3]);
     if (year < 100) year += 2000;
-    return new Date(year, Number(m[2]) - 1, Number(m[1]));
+    let first = Number(m[1]);
+    let second = Number(m[2]);
+    // لو الشهر أكبر من 12 فالملف يبدو بصيغة MM/DD وليس DD/MM.
+    if (second > 12 && first <= 12) { const swap = first; first = second; second = swap; }
+    else if (first <= 12 && second <= 12 && order === "mdy") { const swap = first; first = second; second = swap; }
+    if (second < 1 || second > 12 || first < 1 || first > 31) return null;
+    return new Date(year, second - 1, first);
   }
 
   m = raw.match(/^(\d{1,2})[\/\-.](\d{1,2})$/);
   if (m) {
     const a = Number(m[1]);
     const b = Number(m[2]);
+    if (a > 12 && b >= 1 && b <= 12) return new Date(anchor.year, b - 1, a);
+    if (b > 12 && a >= 1 && a <= 12) return new Date(anchor.year, a - 1, b);
+    if (order === "mdy" && a >= 1 && a <= 12 && b >= 1 && b <= 31) return new Date(anchor.year, a - 1, b);
     if (a >= 1 && a <= 31 && b >= 1 && b <= 12) return new Date(anchor.year, b - 1, a);
-    if (b >= 1 && b <= 31 && a >= 1 && a <= 12) return new Date(anchor.year, a - 1, b);
+    return null;
   }
 
   if (/^\d{1,2}$/.test(raw)) {
@@ -232,27 +294,22 @@ function parseDateCell(value, anchor) {
   }
 
   const lower = normalizeArabic(raw).toLowerCase();
-  let month = null;
+  const month = monthFromText(raw);
+  const withoutYear = lower.replace(/20\d{2}/g, " ");
   let day = null;
-  for (const [name, idx] of Object.entries(AR_MONTHS)) {
-    if (lower.includes(name)) { month = idx; break; }
-  }
-  if (month === null) {
-    for (const [name, idx] of Object.entries(EN_MONTHS)) {
-      if (new RegExp(`(^|[^a-z])${name}([^a-z]|$)`).test(lower)) { month = idx; break; }
-    }
-  }
-  const dayMatch = lower.match(/(?:^|\s)(\d{1,2})(?:\s|$|,|،)/) || lower.match(/(\d{1,2})/);
+  const dayMatch = withoutYear.match(/(?:^|\s)(\d{1,2})(?:\s|$|,|،)/) || withoutYear.match(/(\d{1,2})/);
   if (dayMatch) day = Number(dayMatch[1]);
   const yearMatch = lower.match(/20\d{2}/);
   if (month !== null && day && day <= 31) {
     return new Date(yearMatch ? Number(yearMatch[0]) : anchor.year, month, day);
   }
 
-  // Strings such as "Mon 7" or "7 Sat" where weekday is present.
-  if (WEEKDAYS_AR.some((w) => lower.includes(normalizeArabic(w)))) {
-    const n = lower.match(/\d{1,2}/);
-    if (n && Number(n[0]) >= 1 && Number(n[0]) <= 31) return new Date(anchor.year, anchor.month, Number(n[0]));
+  // "Mon 7" أو "7 Sat" أو "الأحد ٧" بدون اسم شهر.
+  const weekdayEn = /(^|[^a-z])(sun|mon|tue|tues|wed|thu|thur|thurs|fri|sat)([^a-z]|$)/i.test(lower);
+  const weekdayAr = WEEKDAYS_AR.some((w) => lower.includes(normalizeArabic(w)));
+  if (weekdayEn || weekdayAr) {
+    const n = withoutYear.match(/(?:^|\s)(\d{1,2})(?:\s|$)/) || withoutYear.match(/(\d{1,2})/);
+    if (n && Number(n[1]) >= 1 && Number(n[1]) <= 31) return new Date(anchor.year, anchor.month, Number(n[1]));
   }
   return null;
 }
@@ -326,39 +383,78 @@ function findDoctorCell(rows, doctorName) {
 
 function inferHeaderRow(rows, doctorRow, doctorCol, anchor) {
   let best = null;
-  for (let r = Math.max(0, doctorRow - 5); r < doctorRow; r++) {
+  // ابحث في كل الصفوف فوق الطبيب (وليس ٥ صفوف فقط)، لأن جداول Excel/Sheets
+  // قد تحتوي عنوان الرسالة وصفوف أسماء/أرقام هواتف بين صف التواريخ وصف الطبيب.
+  for (let r = 0; r < doctorRow; r++) {
     const row = rows[r] || [];
     let count = 0;
     for (let c = doctorCol + 1; c < row.length; c++) {
       if (parseDateCell(row[c], anchor)) count++;
     }
-    if (!best || count > best.count || (count === best.count && r > best.r)) best = { r, count };
+    if (
+      !best ||
+      count > best.count ||
+      (count === best.count && r > best.r) // عند التعادل: الأقرب لصف الطبيب
+    ) best = { r, count };
   }
   return best && best.count >= 2 ? best.r : -1;
+}
+
+function parseDateCellWithRollover(value, anchor, prevDate, order) {
+  let date = parseDateCell(value, anchor, order);
+  if (!date) return null;
+  // If source gave only a day number (or day+weekday) we anchored to anchor.month.
+  // Detect month rollover: 29,30,31,1,2 => month+1.
+  const raw = cleanDateText(value);
+  const isDayOnly = /^\d{1,2}$/.test(raw) || /^(?:sun|mon|tue|wed|thu|fri|sat|sunday|monday|tuesday|wednesday|thursday|friday|saturday|أحد|احد|اثنين|إثنين|ثلاثاء|اربعاء|أربعاء|خميس|جمعة|سبت)?\s*\d{1,2}\s*(?:sun|mon|tue|wed|thu|fri|sat|sunday|monday|tuesday|wednesday|thursday|friday|saturday|أحد|احد|اثنين|إثنين|ثلاثاء|اربعاء|أربعاء|خميس|جمعة|سبت)?$/i.test(normalizeArabic(raw).toLowerCase());
+  const isDayMonthNoYear = /^\d{1,2}[\/\-.]\d{1,2}$/.test(raw);
+  if (prevDate && (isDayOnly || (typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 31))) {
+    // keep moving forward across month boundaries
+    let candidate = new Date(prevDate.getFullYear(), prevDate.getMonth(), date.getDate());
+    if (candidate <= prevDate) candidate = new Date(prevDate.getFullYear(), prevDate.getMonth() + 1, date.getDate());
+    // but if it's wildly far (> 45 days), keep original
+    if (diffDays(keyOf(candidate), keyOf(prevDate)) <= 45) return candidate;
+  }
+  if (prevDate && isDayMonthNoYear) {
+    // for dd/mm without year, keep year continuity
+    let candidate = new Date(prevDate.getFullYear(), date.getMonth(), date.getDate());
+    if (diffDays(keyOf(candidate), keyOf(prevDate)) < -200) candidate = new Date(prevDate.getFullYear()+1, date.getMonth(), date.getDate());
+    return candidate;
+  }
+  return date;
 }
 
 function parseRowOrientation(rows, doc, anchor, getStyle, doctorName) {
   const monthAnchor = findMonthAnchor(rows, doc.r, anchor);
   const headerRow = inferHeaderRow(rows, doc.r, doc.c, monthAnchor);
   const header = headerRow >= 0 ? rows[headerRow] : [];
+  const dateOrder = detectDateOrder(header);
   const result = [];
   let seq = 0;
+  let prevDate = null;
+  let fromSourceDates = 0;
 
   const row = rows[doc.r] || [];
   for (let c = doc.c + 1; c < row.length; c++) {
-    let date = header[c] ? parseDateCell(header[c], monthAnchor) : null;
-    if (!date) date = addDays(new Date(anchor.year, anchor.month, 1), seq);
-    seq++;
+    let date = (!anchor.ignoreDates && header[c]) ? parseDateCellWithRollover(header[c], monthAnchor, prevDate, dateOrder) : null;
+    if (date) { prevDate = date; fromSourceDates++; }
+    else if (!anchor.ignoreDates) {
+      date = prevDate ? addDays(prevDate, 1) : (anchor.explicitStart ? addDays(anchor.explicitStart, seq) : addDays(new Date(anchor.year, anchor.month, 1), seq));
+    }
     const cell = getStyle ? getStyle(doc.r, c) : null;
     const colorType = colorTypeFromStyle(cell);
     const parsed = parseShiftValue(row[c], colorType);
-    if (!parsed) continue;
+    if (!parsed) { seq++; continue; }
+    if (anchor.ignoreDates) {
+      date = anchor.explicitStart ? addDays(anchor.explicitStart, result.length) : addDays(new Date(anchor.year, anchor.month, 1), result.length);
+    }
+    seq++;
     result.push({
       date: keyOf(date), type: parsed.type, code: parsed.code || null,
       raw: String(row[c]), colorType
     });
   }
-  return { result, headerRow, monthAnchor, orientation: "row" };
+  return { result, headerRow, monthAnchor, orientation: "row", fromSourceDates };
 }
 
 function parseColumnOrientation(rows, doc, anchor, getStyle) {
@@ -371,34 +467,54 @@ function parseColumnOrientation(rows, doc, anchor, getStyle) {
     }
     if (count > bestCount) { bestCount = count; bestDateCol = c; }
   }
+  const dateOrder = detectDateOrder(rows.slice(doc.r + 1).map((r) => r?.[bestDateCol]));
   const result = [];
   let seq = 0;
+  let prevDate = null;
+  let fromSourceDates = 0;
   for (let r = doc.r + 1; r < rows.length; r++) {
     const rawDate = rows[r]?.[bestDateCol];
-    let date = parseDateCell(rawDate, anchor);
-    if (!date) date = addDays(new Date(anchor.year, anchor.month, 1), seq);
-    seq++;
+    let date = !anchor.ignoreDates ? parseDateCellWithRollover(rawDate, anchor, prevDate, dateOrder) : null;
+    if (date) { prevDate = date; fromSourceDates++; }
+    else if (!anchor.ignoreDates) {
+      date = prevDate ? addDays(prevDate, 1) : (anchor.explicitStart ? addDays(anchor.explicitStart, seq) : addDays(new Date(anchor.year, anchor.month, 1), seq));
+    }
     const cell = getStyle ? getStyle(r, doc.c) : null;
     const colorType = colorTypeFromStyle(cell);
     const parsed = parseShiftValue(rows[r]?.[doc.c], colorType);
-    if (!parsed) continue;
+    if (!parsed) { seq++; continue; }
+    if (anchor.ignoreDates) {
+      date = anchor.explicitStart ? addDays(anchor.explicitStart, result.length) : addDays(new Date(anchor.year, anchor.month, 1), result.length);
+    }
+    seq++;
     result.push({ date: keyOf(date), type: parsed.type, code: parsed.code || null, raw: String(rows[r][doc.c]), colorType });
   }
-  return { result, orientation: "column", dateColumn: bestDateCol };
+  return { result, orientation: "column", dateColumn: bestDateCol, fromSourceDates };
 }
 
 function parseRepeatedDoctorRows(rows, doctorName, anchor, getStyle) {
   const tokens = doctorNameTokens(doctorName);
   const fullName = normalizeArabic(String(doctorName || "").replace(/^د\.?\s*/i, "").trim());
   const result = [];
+  let prevDate = null;
+  let fromSourceDates = 0;
   rows.forEach((row, r) => {
     if (!row.some((c) => cellMatchesDoctor(c, tokens, fullName))) return;
     let date = null, dateCol = -1;
-    for (let c = 0; c < row.length; c++) {
-      date = parseDateCell(row[c], anchor);
-      if (date) { dateCol = c; break; }
+    const rowOrder = detectDateOrder(row);
+    if (!anchor.ignoreDates) {
+      for (let c = 0; c < row.length; c++) {
+        date = parseDateCellWithRollover(row[c], anchor, prevDate, rowOrder);
+        if (date) { dateCol = c; break; }
+      }
     }
-    if (!date) return;
+    if (!date) {
+      // sequence mode / no date found: map in order of appearance
+      date = prevDate ? addDays(prevDate, 1) : (anchor.explicitStart ? addDays(anchor.explicitStart, result.length) : null);
+      if (!date) return;
+    }
+    if (dateCol >= 0) fromSourceDates++;
+    prevDate = date;
     for (let c = 0; c < row.length; c++) {
       if (c === dateCol) continue;
       if (cellMatchesDoctor(row[c], tokens, fullName)) continue;
@@ -410,7 +526,7 @@ function parseRepeatedDoctorRows(rows, doctorName, anchor, getStyle) {
       }
     }
   });
-  return result;
+  return { result, fromSourceDates };
 }
 
 function dedupeShifts(list) {
@@ -427,7 +543,13 @@ function parseScheduleRows(inputRows, options = {}) {
   const doctorName = options.doctorName || "";
   const anchorKey = options.anchorKey || monthKey(new Date());
   const [yearStr, monthStr] = anchorKey.split("-");
-  const anchor = { year: Number(yearStr) || new Date().getFullYear(), month: clamp((Number(monthStr) || 1) - 1, 0, 11) };
+  let anchor = { year: Number(yearStr) || new Date().getFullYear(), month: clamp((Number(monthStr) || 1) - 1, 0, 11) };
+  const explicitStart = options.startDate ? parseKey(String(options.startDate)) : null;
+  if (explicitStart && !isNaN(explicitStart.getTime())) {
+    anchor = { year: explicitStart.getFullYear(), month: explicitStart.getMonth(), explicitStart };
+  }
+  const ignoreDates = !!options.ignoreDates;
+  anchor.ignoreDates = ignoreDates;
   const getStyle = options.getStyle || null;
 
   if (!rows.length) return { ok: false, error: "الجدول فارغ أو غير مقروء." };
@@ -450,15 +572,16 @@ function parseScheduleRows(inputRows, options = {}) {
 
   // Schedules that repeat one row per date (date | doctor | shift) parse better
   // row-by-row than by following a single doctor cell horizontally.
-  const repeated = parseRepeatedDoctorRows(rows, doctorName, anchor, getStyle);
+  const repeatedParsed = parseRepeatedDoctorRows(rows, doctorName, anchor, getStyle);
+  const repeated = repeatedParsed.result;
   let shifts = parsed.result;
   if (repeated.length >= 2 && repeated.length > shifts.length) {
     shifts = repeated;
-    parsed = { ...parsed, orientation: "repeated", result: repeated };
+    parsed = { ...parsed, orientation: "repeated", result: repeated, fromSourceDates: repeatedParsed.fromSourceDates };
   }
   if (!shifts.length) {
     shifts = repeated;
-    if (shifts.length) parsed.orientation = "repeated";
+    if (shifts.length) parsed = { ...parsed, orientation: "repeated", result: repeated, fromSourceDates: repeatedParsed.fromSourceDates };
   }
   shifts = dedupeShifts(shifts);
   if (!shifts.length) {
@@ -486,6 +609,7 @@ function parseScheduleRows(inputRows, options = {}) {
     monthAnchor,
     shifts,
     matchCount: shifts.length,
+    usedDates: !ignoreDates && (parsed.fromSourceDates || 0) > 0,
     sourceCount: options.sourceLabel || ""
   };
 }
@@ -500,7 +624,7 @@ function parseWorkbookBuffer(buffer, options) {
     if (!ws || !ws["!ref"]) return;
     let rows = [];
     try {
-      rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: "", blankrows: false });
+      rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: "", blankrows: true });
     } catch (e) {
       rows = [];
     }

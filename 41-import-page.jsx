@@ -19,24 +19,46 @@ function sampleScheduleRows(now) {
   return [header, doctorRow, colleagueRow];
 }
 
+async function loadTesseract() {
+  if (window.Tesseract) return window.Tesseract;
+  await new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+    s.async = true;
+    s.onload = resolve;
+    s.onerror = () => reject(new Error('تعذّر تحميل محرّك OCR. تحتاج اتصال إنترنت لأول مرة.'));
+    document.head.appendChild(s);
+  });
+  return window.Tesseract;
+}
+
 function ImportPage({ state, setState, now, showToast, navigate }) {
   const [mode, setMode] = useState("link");
   const [link, setLink] = useState("");
   const [paste, setPaste] = useState("");
   const [file, setFile] = useState(null);
+  const [imageFile, setImageFile] = useState(null);
+  const [ocrText, setOcrText] = useState("");
+  const [ocrProgress, setOcrProgress] = useState(0);
   const [dragging, setDragging] = useState(false);
   const [doctorName, setDoctorName] = useState(state.doctor.name);
   const [anchorKey, setAnchorKey] = useState(monthKey(now));
+  const [startDate, setStartDate] = useState("");
+  const [ignoreDates, setIgnoreDates] = useState(false);
+  const [replaceAll, setReplaceAll] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState(null);
   const [sourceLabel, setSourceLabel] = useState("");
   const inputRef = useRef(null);
-  const [yearStart, yearEnd] = [state.rotations[0]?.start, state.rotations[12]?.end];
 
-  const sourceTitle = mode === "link" ? "رابط Google Sheets" : mode === "file" ? file?.name || "ملف Excel / CSV" : "نص الجدول";
-  const inRange = result?.shifts?.filter((s) => s.date >= yearStart && s.date <= yearEnd) || [];
-  const outOfRange = (result?.shifts?.length || 0) - inRange.length;
+  const sourceTitle = mode === "link" ? "رابط Google Sheets" : mode === "file" ? file?.name || "ملف Excel / CSV" : mode === "image" ? imageFile?.name || "صورة جدول" : "نص الجدول";
+  const parsedShifts = result?.shifts || [];
+  // انقل فقط الأيام الواقعة داخل تواريخ الروتيشنات الـ13.
+  const inRotation = (date) => state.rotations.some((r) => r.start && r.end && date >= r.start && date <= r.end);
+  const applyShifts = parsedShifts.filter((s) => inRotation(s.date));
+  const outOfRange = parsedShifts.length - applyShifts.length;
+  const currentShiftCount = Object.keys(state.shifts || {}).length;
 
   const setSample = () => {
     const rows = sampleScheduleRows(now);
@@ -49,8 +71,17 @@ function ImportPage({ state, setState, now, showToast, navigate }) {
   const onFile = (f) => {
     if (!f) return;
     const ext = (f.name.split(".").pop() || "").toLowerCase();
+    const isImage = ["png","jpg","jpeg","webp","bmp","gif"].includes(ext) || (f.type||"").startsWith("image/");
+    if (isImage) {
+      setImageFile(f);
+      setMode("image");
+      setResult(null);
+      setError("");
+      setOcrText("");
+      return;
+    }
     if (!["xlsx", "xls", "csv"].includes(ext)) {
-      setError("الملف يجب أن يكون بصيغة XLSX أو XLS أو CSV.");
+      setError("الملف يجب أن يكون بصيغة XLSX أو XLS أو CSV أو صورة (PNG/JPG).");
       return;
     }
     setFile(f);
@@ -65,7 +96,7 @@ function ImportPage({ state, setState, now, showToast, navigate }) {
     setBusy(true);
     try {
       let parsed;
-      const baseOptions = { doctorName, anchorKey };
+      const baseOptions = { doctorName, anchorKey, startDate: startDate || undefined, ignoreDates };
       if (mode === "link") {
         if (!link.trim()) throw new Error("ضع رابط Google Sheets أولاً.");
         const rows = await fetchGoogleSheetCsv(link);
@@ -82,6 +113,22 @@ function ImportPage({ state, setState, now, showToast, navigate }) {
           parsed = parseWorkbookBuffer(buffer, baseOptions);
         }
         setSourceLabel(file.name);
+      } else if (mode === "image") {
+        let text = (ocrText || "").trim();
+        if (!text) {
+          if (!imageFile) throw new Error("اختر صورة الجدول أولاً.");
+          setOcrProgress(1);
+          const Tesseract = await loadTesseract();
+          const { data } = await Tesseract.recognize(imageFile, "eng+ara", {
+            logger: (m) => { if (m && m.status === "recognizing text") setOcrProgress(Math.round((m.progress || 0) * 100)); }
+          });
+          text = (data && data.text ? data.text : "").trim();
+          setOcrText(text);
+        }
+        if (!text) throw new Error("لم أستطع قراءة نص واضح من الصورة. جرّب صورة أوضح أو قص الجدول فقط.");
+        const rows = parseDelimitedText(text);
+        parsed = parseScheduleRows(rows, { ...baseOptions, sourceLabel: imageFile?.name || "صورة جدول" });
+        setSourceLabel(imageFile?.name || "صورة (OCR)");
       } else {
         if (!paste.trim()) throw new Error("الصق الجدول أولاً أو استخدم النموذج التجريبي.");
         const rows = parseDelimitedText(paste);
@@ -106,10 +153,10 @@ function ImportPage({ state, setState, now, showToast, navigate }) {
   };
 
   const apply = () => {
-    if (!inRange.length) return;
+    if (!applyShifts.length) return;
     setState((prev) => {
-      const shifts = { ...prev.shifts };
-      inRange.forEach((s) => {
+      const shifts = replaceAll ? {} : { ...prev.shifts };
+      applyShifts.forEach((s) => {
         shifts[s.date] = { type: s.type, ...(s.code ? { code: s.code } : {}) };
       });
       return {
@@ -119,11 +166,11 @@ function ImportPage({ state, setState, now, showToast, navigate }) {
           ...prev.meta,
           importedAt: new Date().toISOString(),
           importSource: sourceLabel || sourceTitle,
-          lastImportCount: inRange.length
+          lastImportCount: applyShifts.length
         }
       };
     });
-    showToast(`تم استيراد ${inRange.length} وردية وتحديث الجدول.`, "FileCheck2");
+    showToast(replaceAll ? `تم استبدال الجدول واستيراد ${applyShifts.length} وردية فقط.` : `تم استيراد ${applyShifts.length} وردية وتحديث الجدول.`, "FileCheck2");
     setResult(null);
     navigate("calendar");
   };
@@ -131,6 +178,7 @@ function ImportPage({ state, setState, now, showToast, navigate }) {
   const modes = [
     { id: "link", label: "Google Sheets", icon: "Link2", desc: "رابط عام أو CSV" },
     { id: "file", label: "Excel / CSV", icon: "FileSpreadsheet", desc: "قراءة ملف كامل" },
+    { id: "image", label: "صورة الجدول", icon: "ScanLine", desc: "OCR ذكي" },
     { id: "paste", label: "لصق الجدول", icon: "ClipboardPaste", desc: "أسرع طريقة" }
   ];
 
@@ -140,14 +188,14 @@ function ImportPage({ state, setState, now, showToast, navigate }) {
         <div className="flex flex-wrap items-center gap-2 eyebrow"><Icon name="WandSparkles" size={14} /> محرك الاستيراد الذكي</div>
         <h1 className="display-title text-[25px] sm:text-[30px] leading-tight mt-1.5">استورد جدولك في ثوانٍ</h1>
         <p className="text-[12.5px] muted mt-1.5 max-w-[72ch] leading-relaxed">
-          ابحث تلقائياً عن اسمك داخل جدول المناوبات، واستخرج وردياتك مع التعرف على الرموز الطبية والألوان. يدعم Google Sheets، Excel، CSV، أو اللصق المباشر.
+          ابحث تلقائياً عن اسمك داخل جدول المناوبات، واستخرج وردياتك مع التعرف على الرموز الطبية والألوان. يدعم Google Sheets، Excel، CSV، صورة/لقطة شاشة (OCR)، أو اللصق المباشر.
         </p>
       </section>
 
-      <div className="grid lg:grid-cols-12 gap-4">
-        <div className="panel panel-pad lg:col-span-8">
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+        <div className="panel panel-pad min-w-0 md:col-span-8">
           <SectionHead icon="FileSpreadsheet" title="مصدر الجدول" subtitle="اختر طريقة الاستيراد المناسبة" />
-          <div className="grid grid-cols-3 gap-2.5 mt-4">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-4">
             {modes.map((m) => (
               <button key={m.id} onClick={() => { setMode(m.id); setError(""); setResult(null); }} className={`import-source ${mode === m.id ? "active" : ""}`}>
                 <div className="flex items-center justify-between gap-1">
@@ -203,6 +251,32 @@ function ImportPage({ state, setState, now, showToast, navigate }) {
                   )}
                 </div>
               </div>
+            ) : mode === "image" ? (
+              <div>
+                <input ref={inputRef} type="file" accept="image/*,.png,.jpg,.jpeg,.webp" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
+                <div className={`drop-zone flex flex-col items-center justify-center text-center px-4 py-8 cursor-pointer ${dragging ? "dragging" : ""}`}
+                  onClick={() => inputRef.current?.click()}
+                  onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+                  onDragLeave={() => setDragging(false)}
+                  onDrop={(e) => { e.preventDefault(); setDragging(false); onFile(e.dataTransfer.files?.[0]); }}
+                  role="button" tabIndex={0} onKeyDown={(e) => e.key === "Enter" && inputRef.current?.click()}>
+                  <span className="icon-box icon-box-lg mb-3" style={{ background: "var(--accent-soft)", color: "var(--accent)" }}><Icon name="ScanLine" size={22} /></span>
+                  {imageFile ? (
+                    <><p className="text-[12.5px] font-semibold">{imageFile.name}</p><p className="text-[10.5px] muted mt-1">{(imageFile.size / 1024).toFixed(0)} كيلوبايت · اضغط للتبديل</p></>
+                  ) : (
+                    <><p className="text-[12.5px] font-semibold">ارفع لقطة شاشة لجدول الورديات</p><p className="text-[10.5px] muted mt-1">PNG · JPG · سيتم قراءة الجدول وتحويله تلقائيًا (OCR)</p></>
+                  )}
+                </div>
+                {imageFile ? <p className="text-[10px] muted mt-2 inline-flex items-center gap-1.5"><Icon name="Info" size={11} /> أفضل نتيجة: صورة واضحة، قص الجدول فقط، وتأكد أن الأرقام/الرموز ظاهرة.</p> : null}
+                {busy && mode === "image" ? <p className="text-[10px] mt-2" style={{ color: "var(--accent)" }}>جارٍ قراءة الصورة… {ocrProgress}%</p> : null}
+                {ocrText ? (
+                  <div className="mt-3">
+                    <label className="field-label">النص المستخرج (يمكنك تصحيحه قبل الاعتماد)</label>
+                    <textarea className="field min-h-[110px] font-mono text-[11px]" dir="ltr" value={ocrText} onChange={(e)=>setOcrText(e.target.value)} />
+                    <p className="text-[9.5px] muted mt-1">عدّل النص ثم اضغط «تحليل الجدول» ليُعاد تفسيره.</p>
+                  </div>
+                ) : null}
+              </div>
             ) : (
               <div>
                 <div className="flex items-center justify-between gap-2">
@@ -223,8 +297,13 @@ function ImportPage({ state, setState, now, showToast, navigate }) {
               </div>
             </div>
             <div>
-              <label className="field-label">شهر البداية (عند غياب التواريخ)</label>
-              <input type="month" className="field" value={anchorKey} onChange={(e) => setAnchorKey(e.target.value)} />
+              <label className="field-label">تاريخ أول يوم في الجدول (مهم عند غياب التواريخ)</label>
+              <input type="date" className="field" value={startDate} onChange={(e) => { setStartDate(e.target.value); if(e.target.value) setAnchorKey(e.target.value.slice(0,7)); }} />
+              <label className="flex items-center gap-2 mt-2 text-[10px] muted cursor-pointer">
+                <input type="checkbox" checked={ignoreDates} onChange={(e)=>setIgnoreDates(e.target.checked)} />
+                تجاهل تواريخ الجدول واستخدم الترتيب بالتسلسل من تاريخ البداية
+              </label>
+              <p className="text-[9px] muted mt-1">فعّل هذا الخيار إذا الجدول يعطيك تواريخ خاطئة وتريد نقل الشفتات بالترتيب تمامًا.</p>
             </div>
           </div>
 
@@ -252,7 +331,7 @@ function ImportPage({ state, setState, now, showToast, navigate }) {
           </div>
         </div>
 
-        <div className="lg:col-span-4 space-y-4">
+        <div className="min-w-0 md:col-span-4 space-y-4">
           <div className="panel panel-pad">
             <SectionHead icon="ListChecks" title="كيف يعمل؟" subtitle="ثلاث خطوات فقط" />
             <div className="mt-4 space-y-3">
@@ -292,27 +371,44 @@ function ImportPage({ state, setState, now, showToast, navigate }) {
         </div>
       </div>
 
-      {result?.ok ? (
+          {result?.ok ? (
         <div className="panel panel-pad mt-4 animate-page">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-center gap-3">
               <span className="icon-box icon-box-lg" style={{ background: "var(--d-soft)", color: "var(--d-text)" }}><Icon name="FileCheck2" size={21} /></span>
               <div>
                 <h2 className="font-display text-[16px] font-semibold">تم العثور على {result.shifts.length} وردية</h2>
-                <p className="text-[10.5px] muted mt-0.5">الطبيب: {result.doctorCell} · المصدر: {result.sheetName || sourceLabel || sourceTitle} · {inRange.length} داخل السنة العملية</p>
+                <p className="text-[10.5px] muted mt-0.5">الطبيب: {result.doctorCell} · المصدر: {result.sheetName || sourceLabel || sourceTitle} · {applyShifts.length} وردية داخل الروتيشنات</p>
+                <p className="text-[10.5px] mt-1" style={{ color: result.usedDates ? "var(--accent)" : "#b45309" }}>
+                  {result.usedDates
+                    ? `تواريخ مقروءة من الجدول: من ${result.shifts[0]?.date} إلى ${result.shifts[result.shifts.length - 1]?.date}`
+                    : "لم تُقرأ تواريخ من الجدول — الورديات مرتبة بالتسلسل من أول الشهر."}
+                </p>
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
               <button className="btn btn-secondary" onClick={() => setResult(null)}>إلغاء</button>
-              <button className="btn btn-primary" onClick={apply} disabled={!inRange.length}><Icon name="CheckCheck" size={15} /> تطبيق {inRange.length} وردية</button>
+              <button className="btn btn-primary" onClick={apply} disabled={!applyShifts.length}><Icon name="CheckCheck" size={15} /> تطبيق {applyShifts.length} وردية</button>
             </div>
           </div>
-          {outOfRange > 0 ? <div className="mt-3 alert-soft rounded-xl px-3 py-2 text-[10px] flex items-center gap-1.5"><Icon name="AlertTriangle" size={12} /> {outOfRange} وردية خارج نطاق السنة العملية ({arabicDate(yearStart, { short: true })} — {arabicDate(yearEnd, { short: true })}) ستُتجاهل.</div> : null}
+          {result.usedDates === false && !ignoreDates ? (
+            <div className="mt-3 rounded-xl px-3 py-2 text-[10.5px] flex items-start gap-1.5" style={{ background: "rgba(245,158,11,.12)", border: "1px solid rgba(245,158,11,.35)", color: "#b45309" }}>
+              <Icon name="AlertTriangle" size={13} /> لم يتعرّف المحرك على صف التواريخ، فرتّب الورديات وراء بعضها بالتسلسل. أدخل «تاريخ أول يوم في الجدول» ثم أعد التحليل، أو أرسل الملف لفحص صيغة التاريخ.
+            </div>
+          ) : null}
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl px-3 py-2" style={{ background: "var(--surface-muted)", border: "1px solid var(--border)" }}>
+            <label className="flex items-center gap-2 text-[10.5px] cursor-pointer">
+              <input type="checkbox" checked={replaceAll} onChange={(e) => setReplaceAll(e.target.checked)} />
+              استبدال الجدول بالكامل (حذف {currentShiftCount} وردية موجودة حاليًا)
+            </label>
+            <span className="text-[9.5px] muted">{replaceAll ? "سيبقى فقط ما في الملف — بدون أي ورديات مؤلّفة." : "سيتم دمج الملف مع الورديات الحالية."}</span>
+          </div>
+          {outOfRange > 0 ? <div className="mt-3 alert-soft rounded-xl px-3 py-2 text-[10px] flex items-center gap-1.5"><Icon name="Info" size={12} /> {outOfRange} وردية خارج تواريخ الروتيشنات الـ13 — لن تُستورد (عدّل تواريخ الروتيشنات من الجدول إذا لزم).</div> : null}
           <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-1.5 mt-4 max-h-[260px] overflow-auto scrollbar-thin pl-1">
             {result.shifts.slice(0, 120).map((s) => {
-              const valid = s.date >= yearStart && s.date <= yearEnd;
+              const valid = inRotation(s.date);
               return (
-                <div key={s.date} className={`rounded-xl px-2 py-2 ${valid ? "" : "opacity-40"}`} style={{ background: "var(--surface-muted)", border: "1px solid var(--border)" }}>
+                <div key={s.date} className={`rounded-xl px-2 py-2 ${valid ? "" : "opacity-40"}`} title={valid ? "" : "خارج تواريخ الروتيشنات — لن تُستورد"} style={{ background: "var(--surface-muted)", border: "1px solid var(--border)" }}>
                   <div className="flex items-center justify-between gap-1">
                     <span className="num text-[9.5px] font-medium">{arabicDate(s.date, { short: true })}</span>
                     {s.code ? <span className="cal-code">{s.code}</span> : null}

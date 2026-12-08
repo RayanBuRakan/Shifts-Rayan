@@ -124,12 +124,32 @@ function SettingsModal({ open, onClose, state, setState, showToast, now, cloud }
               <span className="icon-box icon-box-sm"><Icon name="SlidersHorizontal" size={15} /></span>
               <div><h3 className="text-[12.5px] font-semibold">التفضيلات</h3><p className="text-[9.5px] muted">المظهر والتنبيهات</p></div>
             </div>
-            <div className="flex items-center justify-between gap-3">
-              <div><p className="text-[11.5px] font-medium">مظهر التطبيق</p><p className="text-[9.5px] muted mt-0.5">تلقائي يتبع نظام جهازك</p></div>
-              <Segmented
-                value={state.settings.theme} onChange={(v) => patchSettings("theme", v)} size="sm"
-                options={[{ value: "auto", label: "تلقائي", icon: "Monitor" }, { value: "light", label: "فاتح", icon: "Sun" }, { value: "dark", label: "داكن", icon: "Moon" }]}
-              />
+            <div>
+              <div className="flex items-center justify-between gap-3">
+                <div><p className="text-[11.5px] font-medium">مظهر التطبيق</p><p className="text-[9.5px] muted mt-0.5">اختر المظهر أو المزاج اللوني</p></div>
+                <Segmented
+                  value={["auto","light","dark"].includes(state.settings.theme) ? state.settings.theme : "auto"} onChange={(v) => patchSettings("theme", v)} size="sm"
+                  options={[{ value: "auto", label: "تلقائي", icon: "Monitor" }, { value: "light", label: "فاتح", icon: "Sun" }, { value: "dark", label: "داكن", icon: "Moon" }]}
+                />
+              </div>
+              <div className="mt-3">
+                <p className="text-[10px] muted mb-2">ثيمات مزاج هادئة</p>
+                <div className="grid grid-cols-3 gap-2">
+                  {[
+                    { id: "hospital-night", label: "ليل المستشفى", icon: "MoonStar", bg: "linear-gradient(135deg,#141a2e,#2a3358)", fg: "#dfe4ff" },
+                    { id: "calm-morning", label: "صباح هادئ", icon: "Coffee", bg: "linear-gradient(135deg,#f3f6ee,#e6efe0)", fg: "#3d5a3d" },
+                    { id: "clinical-blue", label: "أزرق سريري", icon: "Droplets", bg: "linear-gradient(135deg,#eef4fa,#dbeaf7)", fg: "#2a5f96" }
+                  ].map((m) => {
+                    const active = state.settings.theme === m.id;
+                    return (
+                      <button key={m.id} onClick={() => patchSettings("theme", m.id)} className="rounded-xl p-3 text-right transition" style={{ background: m.bg, color: m.fg, border: active ? "2px solid var(--accent)" : "1px solid var(--border)", boxShadow: active ? "0 0 0 2px var(--accent-soft)" : "none" }}>
+                        <Icon name={m.icon} size={16} />
+                        <p className="text-[10.5px] font-semibold mt-2 leading-tight">{m.label}</p>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
             <div className="hairline my-3" />
             <Toggle checked={state.settings.autoDischarge} onChange={(v) => patchSettings("autoDischarge", v)} label="تفريغ الأسرّة تلقائياً" description="بعد ٣٠ دقيقة من نهاية الشفت" />

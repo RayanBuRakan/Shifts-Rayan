@@ -7,6 +7,7 @@ const TABS = [
   { id: "import", label: "الاستيراد", icon: "FileSpreadsheet" },
   { id: "beds", label: "الأسرّة", icon: "BedDouble" },
   { id: "swap", label: "التبديل", icon: "ArrowLeftRight" },
+  { id: "leaves", label: "الإجازات", icon: "Palmtree" },
   { id: "reports", label: "الحصاد", icon: "BarChart3" }
 ];
 
@@ -19,14 +20,27 @@ function useNow(interval = 1000) {
   return now;
 }
 
+const THEMES = [
+  { id: "auto", label: "تلقائي", icon: "Monitor" },
+  { id: "light", label: "فاتح", icon: "Sun" },
+  { id: "dark", label: "داكن", icon: "Moon" },
+  { id: "hospital-night", label: "ليل المستشفى", icon: "MoonStar" },
+  { id: "calm-morning", label: "صباح هادئ", icon: "Coffee" },
+  { id: "clinical-blue", label: "أزرق سريري", icon: "Droplets" }
+];
+
 function useTheme(theme) {
   useEffect(() => {
     const media = window.matchMedia("(prefers-color-scheme: dark)");
     const apply = () => {
-      const dark = theme === "dark" || (theme === "auto" && media.matches);
+      const mood = (theme && theme.startsWith && ["hospital-night","calm-morning","clinical-blue"].includes(theme)) ? theme : "";
+      const isMood = !!mood;
+      const dark = theme === "dark" || theme === "hospital-night" || (theme === "auto" && media.matches);
       document.documentElement.classList.toggle("dark", dark);
+      if (mood) document.documentElement.setAttribute("data-mood", mood);
+      else document.documentElement.removeAttribute("data-mood");
       const meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) meta.setAttribute("content", dark ? "#081214" : "#f2f6f6");
+      if (meta) meta.setAttribute("content", dark ? (mood === "hospital-night" ? "#0b1020" : "#081214") : (mood === "calm-morning" ? "#f7f8f3" : mood === "clinical-blue" ? "#f3f7fb" : "#f2f6f6"));
     };
     apply();
     if (theme === "auto") {
@@ -57,8 +71,47 @@ function Toast({ toast, onClose }) {
   );
 }
 
+function WelcomeScreen({ onClose }) {
+  return (
+    <div className="fixed inset-0 z-[120] flex items-center justify-center p-4" style={{ background: "rgba(8,18,20,.55)", backdropFilter: "blur(8px)" }}>
+      <div className="w-full max-w-md rounded-[28px] p-6 sm:p-8 text-center animate-page" style={{ background: "var(--surface)", border: "1px solid var(--border)", boxShadow: "0 24px 80px rgba(0,0,0,.22)" }}>
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl mb-4" style={{ background: "linear-gradient(145deg, #0f766e, #14b8a6)", color: "#ecfeff", boxShadow: "0 10px 28px rgba(15,118,110,.28)" }}>
+          <Icon name="Stethoscope" size={30} />
+        </div>
+        <p className="text-[11px] font-medium tracking-wide" style={{ color: "var(--accent)" }}>أهلاً بك في منسّق الورديات الذكي</p>
+        <h2 className="display-title text-[28px] sm:text-[34px] leading-tight mt-2" style={{ color: "var(--text)" }}>
+          مرحبًا، د. ريان خان
+        </h2>
+        <p className="text-[12.5px] leading-relaxed mt-3 muted max-w-[30ch] mx-auto">
+          يوم عمل أوضح، وتسليم أسهل، وتوازن أفضل — كل شيء جاهز لك.
+        </p>
+        <div className="mt-6 grid grid-cols-3 gap-2 text-[10px]">
+          {[
+            { icon: "CalendarDays", label: "جدولك" },
+            { icon: "BedDouble", label: "أسرّتك" },
+            { icon: "ClipboardList", label: "تسليمك" }
+          ].map((item) => (
+            <div key={item.label} className="rounded-2xl px-2 py-3" style={{ background: "var(--surface-muted)", border: "1px solid var(--border)" }}>
+              <div className="mx-auto mb-1.5 flex h-8 w-8 items-center justify-center rounded-xl" style={{ background: "var(--accent-soft)", color: "var(--accent)" }}>
+                <Icon name={item.icon} size={15} />
+              </div>
+              <span className="font-medium" style={{ color: "var(--text-soft)" }}>{item.label}</span>
+            </div>
+          ))}
+        </div>
+        <button className="btn btn-primary w-full justify-center mt-6 !py-3 !text-[13px]" onClick={onClose}>
+          <Icon name="ArrowLeft" size={16} /> ابدأ يومك
+        </button>
+        <p className="text-[9px] muted mt-3">بياناتك محفوظة على جهازك ويمكنك تفعيل المزامنة السحابية من الإعدادات.</p>
+      </div>
+    </div>
+  );
+}
+
 function App() {
   const [state, setState] = useState(loadState);
+  const stateRef = useRef(state);
+  stateRef.current = state;
   const now = useNow(1000);
   const [tab, setTab] = useState(() => {
     const hash = window.location.hash.replace("#", "");
@@ -70,6 +123,16 @@ function App() {
   const [shiftDate, setShiftDate] = useState(null);
   const [rotationEditing, setRotationEditing] = useState(null);
   const [handover, setHandover] = useState(null);
+  const [welcomeOpen, setWelcomeOpen] = useState(() => {
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (!raw) return true;
+      const p = JSON.parse(raw);
+      return !(p && p.meta && p.meta.welcomed);
+    } catch (e) {
+      return true;
+    }
+  });
   const toastTimer = useRef(null);
 
   const live = activeShiftFor(state, now);
@@ -94,8 +157,31 @@ function App() {
     return () => clearTimeout(id);
   }, [state]);
 
+  // Write the latest state immediately when the app is hidden or closed, so
+  // a quick edit right before leaving the app is never lost.
+  useEffect(() => {
+    const flush = () => {
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(stateRef.current)); } catch (e) {}
+    };
+    const onHidden = () => { if (document.visibilityState === "hidden") flush(); };
+    document.addEventListener("visibilitychange", onHidden);
+    window.addEventListener("pagehide", flush);
+    return () => {
+      document.removeEventListener("visibilitychange", onHidden);
+      window.removeEventListener("pagehide", flush);
+    };
+  }, []);
+
   useEffect(() => {
     window.history.replaceState(null, "", `#${tab}`);
+  }, [tab]);
+
+  // Keep the active tab visible in the horizontally scrollable nav (iPhone width).
+  useEffect(() => {
+    const el = document.querySelector(".tab-btn.active");
+    if (el && el.scrollIntoView) {
+      el.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    }
   }, [tab]);
 
   const saveNow = useCallback(() => {
@@ -131,6 +217,15 @@ function App() {
     }
     setHandover(null);
   }, [handover]);
+
+  const closeWelcome = useCallback(() => {
+    setWelcomeOpen(false);
+    setState((prev) => ({
+      ...prev,
+      doctor: { ...prev.doctor, name: prev.doctor?.name === "د. أحمد السالم" ? "د. ريان خان" : prev.doctor?.name },
+      meta: { ...prev.meta, welcomed: true }
+    }));
+  }, []);
 
   // Auto-discharge beds 30 minutes after the latest ended shift.
   useEffect(() => {
@@ -175,22 +270,14 @@ function App() {
     return () => { cancelled = true; clearInterval(id); };
   }, [state.settings.autoDischarge, state.shifts, state.beds, state.meta?.autoCleared, showToast]);
 
-  // Pop the handover sheet once when a shift has just ended and the board still has cases.
-  useEffect(() => {
-    if (handover || (live && live.active)) return;
-    const ended = endedShiftForHandover(state, now, 30);
-    if (!ended) return;
-    if ((state.meta?.handoverSeen || []).includes(ended.dateKey)) return;
-    if (!state.beds.some((bed) => bed.occupied)) return;
-    setHandover({ ...ended, auto: true, snapshot: buildHandoverSnapshot(state, now, ended) });
-  }, [now, live, state, handover]);
+  // Handover popup is opened manually from the beds tab ("تسليم الشفت" button).
 
   const cycleTheme = () => {
-    const order = ["auto", "light", "dark"];
-    const next = order[(order.indexOf(themeMode) + 1) % order.length];
+    const order = THEMES.map((t) => t.id);
+    const next = order[(order.indexOf(themeMode) + 1) % order.length] || "auto";
     setState((prev) => ({ ...prev, settings: { ...prev.settings, theme: next } }));
   };
-  const themeInfo = themeMode === "dark" ? { icon: "Moon", label: "داكن" } : themeMode === "light" ? { icon: "Sun", label: "فاتح" } : { icon: "Monitor", label: "تلقائي" };
+  const themeInfo = THEMES.find((t) => t.id === themeMode) || THEMES[0];
   const notifications = notificationItems(state, now, live);
   const urgentCount = notifications.filter((n) => n.tone === "danger" || n.tone === "warn").length;
   const activeTab = TABS.find((t) => t.id === tab) || TABS[0];
@@ -250,13 +337,14 @@ function App() {
         {tab === "import" ? <ImportPage state={state} setState={setState} now={now} showToast={showToast} navigate={navigate} /> : null}
         {tab === "beds" ? <BedsPage state={state} setState={setState} now={now} live={live} showToast={showToast} openHandover={openHandover} /> : null}
         {tab === "swap" ? <SwapPage state={state} setState={setState} now={now} live={live} showToast={showToast} navigate={navigate} /> : null}
+        {tab === "leaves" ? <LeavesPage state={state} now={now} /> : null}
         {tab === "reports" ? <ReportsPage state={state} setState={setState} now={now} showToast={showToast} saveNow={saveNow} /> : null}
       </main>
 
       <footer className="app-footer mx-auto max-w-[1440px] px-4 sm:px-5 pb-8">
         <div className="border-t pt-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-[9.5px] muted" style={{ borderColor: "var(--border)" }}>
           <span className="inline-flex items-center gap-1.5"><Icon name="HeartPulse" size={12} /> صُمّم بعناية لطبيب واحد · بياناتك محفوظة محليًا ومزامنة اختياريًا</span>
-          <span className="inline-flex items-center gap-2"><span>أداة تنظيمية وليست سجلاً طبياً</span><span className="opacity-30">·</span><span className="num">v1.2</span></span>
+          <span className="inline-flex items-center gap-2"><span>أداة تنظيمية وليست سجلاً طبياً</span><span className="opacity-30">·</span><span className="num">v1.9</span></span>
         </div>
       </footer>
 
@@ -264,6 +352,7 @@ function App() {
       <RotationEditorModal rotation={rotationEditing} open={!!rotationEditing} onClose={() => setRotationEditing(null)} setState={setState} state={state} now={now} showToast={showToast} />
       <SettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} state={state} setState={setState} showToast={showToast} now={now} cloud={cloud} />
       <NotificationsModal open={notificationsOpen} onClose={() => setNotificationsOpen(false)} state={state} now={now} live={live} navigate={navigate} />
+      {welcomeOpen ? <WelcomeScreen onClose={closeWelcome} /> : null}
       <HandoverModal handover={handover} onClose={closeHandover} showToast={showToast} />
       <Toast toast={toast} onClose={() => setToast(null)} />
     </div>

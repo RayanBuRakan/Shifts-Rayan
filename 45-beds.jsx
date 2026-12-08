@@ -45,16 +45,66 @@ function BedEditModal({ open, bed, onClose, onSave, onDischarge, privacyBlur }) 
   );
 }
 
-function BedCard({ bed, privacyBlur, movingId, onEdit, onDischarge, onMove, onSelectTarget }) {
+function BedCard({ bed, privacyBlur, movingId, onEdit, onDischarge, onMove, onSelectTarget, onDragSwap }) {
   const isMoving = movingId === bed.id;
   const isTarget = movingId && movingId !== bed.id;
+  const [dragOver, setDragOver] = React.useState(false);
+  const touchRef = React.useRef(null);
+
+  const onDragStart = (e) => {
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/bed-id", String(bed.id));
+    try { e.dataTransfer.setData("text/plain", String(bed.id)); } catch(err) {}
+  };
+  const onDragOver = (e) => { e.preventDefault(); setDragOver(true); };
+  const onDragLeave = () => setDragOver(false);
+  const onDrop = (e) => {
+    e.preventDefault(); setDragOver(false);
+    const from = Number(e.dataTransfer.getData("text/bed-id") || e.dataTransfer.getData("text/plain"));
+    if (from && from !== bed.id) onDragSwap(from, bed.id);
+  };
+
+  const onPointerDown = (e) => {
+    if (e.pointerType !== "touch") return;
+    if (e.target.closest("button")) return;
+    touchRef.current = { id: bed.id, x: e.clientX, y: e.clientY, active: false, el: e.currentTarget };
+  };
+  const onPointerMove = (e) => {
+    const t = touchRef.current;
+    if (!t || t.id !== bed.id) return;
+    const dx = Math.abs(e.clientX - t.x), dy = Math.abs(e.clientY - t.y);
+    if (!t.active && (dx > 10 || dy > 10)) { t.active = true; e.currentTarget.setPointerCapture(e.pointerId); e.currentTarget.style.opacity = "0.6"; }
+  };
+  const onPointerUp = (e) => {
+    const t = touchRef.current;
+    if (!t || t.id !== bed.id) return;
+    if (t.active) {
+      e.currentTarget.style.opacity = "";
+      const el = document.elementFromPoint(e.clientX, e.clientY);
+      const card = el && el.closest && el.closest("[data-bed-id]");
+      const to = card ? Number(card.getAttribute("data-bed-id")) : null;
+      if (to && to !== bed.id) onDragSwap(bed.id, to);
+    }
+    touchRef.current = null;
+  };
+
   return (
     <div
-      className={`bed-card ${bed.occupied ? "occupied" : ""} ${isMoving ? "selected" : ""} ${isTarget ? "moving-target" : ""}`}
+      data-bed-id={bed.id}
+      draggable
+      onDragStart={onDragStart}
+      onDragOver={onDragOver}
+      onDragLeave={onDragLeave}
+      onDrop={onDrop}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      className={`bed-card ${bed.occupied ? "occupied" : ""} ${isMoving ? "selected" : ""} ${isTarget || dragOver ? "moving-target" : ""}`}
       onClick={() => { if (isTarget) onSelectTarget(bed.id); }}
       role={isTarget ? "button" : undefined}
       tabIndex={isTarget ? 0 : undefined}
       onKeyDown={(e) => { if (isTarget && (e.key === "Enter" || e.key === " ")) onSelectTarget(bed.id); }}
+      style={{ cursor: "grab", touchAction: "pan-y" }}
     >
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-2">
@@ -74,7 +124,7 @@ function BedCard({ bed, privacyBlur, movingId, onEdit, onDischarge, onMove, onSe
             <p className="text-[10.5px] font-medium" style={{ color: "var(--accent)" }}>{bed.code || `حالة ${bed.id}`}</p>
             <p className="text-[10px] muted mt-1 min-h-[30px] leading-relaxed line-clamp-2">{bed.note || "لا توجد ملاحظة"}</p>
           </div>
-          <div className="flex items-center justify-between gap-1 mt-3">
+          <div className="flex flex-wrap items-center justify-between gap-1 mt-3">
             <span className="text-[8.5px] faint inline-flex items-center gap-1" title={bed.since ? dateTimeLabel(bed.since) : ""}><Icon name="Clock3" size={9} /> {bed.since ? timeLabel(new Date(bed.since)) : "—"}</span>
             <div className="flex items-center gap-1">
               <button className="btn btn-ghost btn-icon btn-sm" onClick={(e) => { e.stopPropagation(); onMove(bed.id); }} aria-label="نقل أو تبديل السرير" style={{ color: isMoving ? "var(--accent)" : undefined }}><Icon name="ArrowLeftRight" size={12} /></button>
@@ -137,26 +187,33 @@ function BedsPage({ state, setState, now, live, showToast, openHandover }) {
     });
   };
 
-  const moveTo = (targetId) => {
-    if (!movingId || movingId === targetId) { setMovingId(null); return; }
-    const source = state.beds.find((b) => b.id === movingId);
-    const target = state.beds.find((b) => b.id === targetId);
+  const swapBeds = (fromId, toId) => {
+    if (!fromId || !toId || fromId === toId) { setMovingId(null); return; }
+    const source = state.beds.find((b) => b.id === fromId);
+    const target = state.beds.find((b) => b.id === toId);
+    if (!source || !target) return;
     setState((prev) => {
-      const from = prev.beds.find((b) => b.id === movingId);
-      const to = prev.beds.find((b) => b.id === targetId);
+      const from = prev.beds.find((b) => b.id === fromId);
+      const to = prev.beds.find((b) => b.id === toId);
       if (!from || !to) return prev;
       const content = (bed) => ({ occupied: bed.occupied, code: bed.code, note: bed.note, since: bed.since });
       return {
         ...prev,
         beds: prev.beds.map((b) => {
-          if (b.id === movingId) return { ...b, ...content(to) };
-          if (b.id === targetId) return { ...b, ...content(from) };
+          if (b.id === fromId) return { ...b, ...content(to) };
+          if (b.id === toId) return { ...b, ...content(from) };
           return b;
         })
       };
     });
+    try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {}
     showToast(`تم تبديل محتوى ${bedLabel(source)} مع ${bedLabel(target)}.`, "ArrowLeftRight");
     setMovingId(null);
+  };
+
+  const moveTo = (targetId) => {
+    if (!movingId || movingId === targetId) { setMovingId(null); return; }
+    swapBeds(movingId, targetId);
   };
 
   const renameBed = (id, label) => {
@@ -277,8 +334,8 @@ function BedsPage({ state, setState, now, live, showToast, openHandover }) {
         <StatTile label="إجراءات الروتيشن" value={rotationCumulative.total} icon="Activity" sub={rotation ? rotation.name : "—"} />
       </div>
 
-      <div className="grid xl:grid-cols-12 gap-4">
-        <div className="panel panel-pad xl:col-span-8">
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+        <div className="panel panel-pad min-w-0 md:col-span-7 lg:col-span-8">
           <SectionHead
             icon="LayoutGrid"
             title="لوحة الأسرّة"
@@ -367,7 +424,7 @@ function BedsPage({ state, setState, now, live, showToast, openHandover }) {
           ) : null}
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 mt-4">
             {state.beds.map((bed) => (
-              <BedCard key={bed.id} bed={bed} privacyBlur={state.privacyBlur} movingId={movingId} onEdit={setEditingBed} onDischarge={discharge} onMove={(id) => setMovingId(movingId === id ? null : id)} onSelectTarget={moveTo} />
+              <BedCard key={bed.id} bed={bed} privacyBlur={state.privacyBlur} movingId={movingId} onEdit={setEditingBed} onDischarge={discharge} onMove={(id) => setMovingId(movingId === id ? null : id)} onSelectTarget={moveTo} onDragSwap={swapBeds} />
             ))}
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 mt-4 pt-3 border-t text-[10px] muted" style={{ borderColor: "var(--border)" }}>
@@ -376,7 +433,7 @@ function BedsPage({ state, setState, now, live, showToast, openHandover }) {
           </div>
         </div>
 
-        <div className="xl:col-span-4 space-y-4">
+        <div className="min-w-0 md:col-span-5 lg:col-span-4 space-y-4">
           <div className="panel panel-pad">
             <SectionHead
               icon="Zap"

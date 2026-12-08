@@ -169,8 +169,8 @@ function SwapPage({ state, setState, now, live, showToast, navigate }) {
         </div>
       </div>
 
-      <div className="grid xl:grid-cols-12 gap-4">
-        <div className="xl:col-span-7 space-y-4">
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+        <div className="min-w-0 md:col-span-7 space-y-4">
           <div className="panel panel-pad">
             <SectionHead icon="CalendarSync" title="اختر التبديل" subtitle="مناوبتك الحالية مقابل يوم راحة بديل" />
             <div className="grid sm:grid-cols-[1fr_28px_1fr] items-center gap-2 mt-4">
@@ -239,7 +239,7 @@ function SwapPage({ state, setState, now, live, showToast, navigate }) {
           </div>
         </div>
 
-        <div className="xl:col-span-5 space-y-4">
+        <div className="min-w-0 md:col-span-5 space-y-4">
           <div className="panel panel-pad relative overflow-hidden">
             <div className="absolute inset-x-0 top-0 h-28" style={{ background: `radial-gradient(90% 100% at 80% 0%, color-mix(in srgb, ${verdict.tone} 13%, transparent), transparent)` }} />
             <div className="relative">
